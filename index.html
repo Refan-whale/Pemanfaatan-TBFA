@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pemanfaatan Teori Bahasa Formal dan Automata</title>
+<meta name="description" content="Pemanfaatan Teori Bahasa Formal dan Automata: compiler, pencarian teks, format data, protokol, bahasa alami, RNA, keamanan, verifikasi, dan batas komputasi, lengkap dengan demonstrasi interaktif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Tema: struktur bersarang. Busur yang tidak bersilangan, stack konteks, dan warna semantik:
+   oranye = nonterminal / sesuatu yang masih bisa diturunkan, tinta = terminal / hasil akhir. */
+:root{color-scheme:light;
+  --paper:#F7F5F0;--paper-2:#EFEBE3;--card:#FFFDF9;
+  --ink:#16171B;--text:#2B2D33;--mute:#6A6862;--line:#DCD6CA;--line-2:#E8E3D9;
+  --acc:#D9480F;--acc-t:#B33A0B;--acc-50:#FBEADF;--acc-100:#F6D2BD;
+  --ok:#2F6F4E;--no:#B42318;
+  --r:3px;--measure:37em;
+  --serif:"Newsreader",Georgia,serif;--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+::selection{background:var(--acc-100);color:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--text);font:400 18px/1.72 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;color:var(--ink);text-wrap:balance}
+p{margin:0 0 1.15em;text-wrap:pretty}
+a{color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:3px;text-decoration-thickness:1.5px}
+a:hover{color:var(--acc-t)}
+strong{font-weight:600;color:var(--ink)}
+code,.m{font-family:var(--mono);font-size:.84em;color:var(--ink);letter-spacing:-.01em}
+button{font:500 15px var(--sans);min-height:42px;padding:0 18px;border-radius:var(--r);border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+button:hover{background:var(--paper-2)}
+button.pri{background:var(--ink);color:var(--paper)}button.pri:hover{background:#2E3037}
+button:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.3;cursor:default}button:disabled:hover{background:transparent}button.pri:disabled:hover{background:var(--ink)}
+.scroll{overflow-x:auto}
+@media(max-width:640px){body{font-size:17px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.kick{font:500 13px/1.4 var(--mono);color:var(--mute);letter-spacing:.02em;margin:0 0 18px}
+.kick span{color:var(--acc-t);margin-right:8px}
+.nt{color:var(--acc-t)}
+
+/* hero */
+.hero{position:relative;padding:clamp(40px,7vh,72px) max(5vw,20px) 28px;background:
+  linear-gradient(var(--line-2) 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,var(--line-2) 1px,transparent 1px) 0 0/28px 28px,var(--paper);border-bottom:1px solid var(--line)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,245,240,.2),rgba(247,245,240,.94) 70%);pointer-events:none}
+.hin{position:relative;z-index:1;max-width:1240px;margin:0 auto}
+.htop{display:flex;justify-content:space-between;gap:20px;font:500 13px var(--mono);color:var(--mute);margin-bottom:clamp(40px,7vh,72px)}
+.htop b{font-weight:500;color:var(--ink)}
+.hero h1{font:400 clamp(52px,8.6vw,132px)/.94 var(--serif);letter-spacing:-.035em;max-width:11ch}
+.hero h1 .br{font-family:var(--mono);font-weight:400;font-size:.62em;color:var(--acc);vertical-align:.12em;letter-spacing:0}
+.hero .lede{font-size:clamp(18px,1.6vw,20px);line-height:1.6;max-width:33em;margin:30px 0 30px;color:var(--text)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 24px;font:500 15px var(--sans);text-decoration:none;border:1px solid var(--ink);color:var(--ink);border-radius:var(--r);transition:background .15s,color .15s}
+.btn.pri{background:var(--ink);color:var(--paper)}
+.btn.pri::after{content:"↓";font-family:var(--mono);transition:transform .2s}.btn.pri:hover::after{transform:translateY(3px)}
+.btn:hover{background:var(--paper-2);color:var(--ink)}.btn.pri:hover{background:#2E3037;color:var(--paper)}
+.arcwrap{margin-top:clamp(28px,5vh,52px)}
+#arcs{display:block;width:100%;height:clamp(170px,19vw,240px);touch-action:manipulation}
+#arcs .arc{fill:none;stroke-width:1.4;stroke-linecap:round;transition:stroke .15s,stroke-width .15s,opacity .15s}
+#arcs.draw .arc{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.3,.6,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#arcs .sym{font-family:var(--mono);font-size:17px;text-anchor:middle;fill:var(--text);transition:fill .15s}
+#arcs .hit{fill:transparent;cursor:pointer}
+#arcs.focus .arc{opacity:.18}#arcs.focus .arc.on{opacity:1;stroke:var(--ink);stroke-width:2.6}
+#arcs .sym.on{fill:var(--acc-t);font-weight:500}
+#arcs .base{stroke:var(--line);stroke-width:1}
+.arcbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;border-top:1px solid var(--line);padding-top:14px}
+.arcbar p{margin:0;font-size:15px;color:var(--mute);max-width:52em;min-height:3.2em}
+.arcbar p b{color:var(--ink);font-weight:500}
+.arcbar .bt{display:flex;gap:8px;flex-wrap:wrap}
+.arcbar button{min-height:38px;font-size:14px;padding:0 16px}
+@media(max-width:700px){.htop span:last-child{display:none}#arcs .sym{font-size:14px}}
+
+/* tata letak dengan rail */
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(40px,5vw,80px);max-width:1240px;margin:0 auto;padding:0 max(5vw,20px)}
+.rail{position:relative}
+.rail .in{position:sticky;top:32px;padding-top:clamp(64px,9vw,120px)}
+.rail .cap{font:500 12px var(--mono);color:var(--mute);margin:0 0 10px;letter-spacing:.02em}
+.rail ol,.rlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rail li button,.rlist li button{width:100%;text-align:left;border-radius:0;border:1px solid var(--ink);border-top-width:0;min-height:0;padding:9px 12px;font:500 13px/1.35 var(--sans);background:var(--card);display:block}
+.rail li:first-child button,.rlist li:first-child button{border-top-width:1px}
+.rail li.top button,.rlist li.top button{background:var(--acc-100);color:var(--ink)}
+.rail li button:hover,.rlist li button:hover{background:var(--acc-50)}
+.rail li.push{animation:push .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes push{from{opacity:0;transform:translateY(-10px)}}
+.rail li small,.rlist li small{display:block;font:400 11px var(--mono);color:var(--mute);margin-bottom:2px}
+.rail .z,.sheet .z{border:1px solid var(--ink);border-top-width:0;padding:8px 12px;font:500 12px var(--mono);color:var(--mute);background:var(--paper-2)}
+.rail ol:empty+.z,.rlist:empty+.z{border-top-width:1px}
+.rail .hint2{font-size:13px;color:var(--mute);margin-top:12px;line-height:1.5}
+.rail .pg{height:2px;background:var(--line);margin-top:18px;overflow:hidden}
+.rail .pg i{display:block;height:100%;background:var(--acc);transform-origin:left;transform:scaleX(0)}
+.topbar{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;gap:12px;width:100%;min-height:42px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:rgba(247,245,240,.95);backdrop-filter:blur(8px);padding:0 max(5vw,20px);font:500 13px var(--mono);color:var(--mute);text-align:left;transform:translateY(-100%);transition:transform .25s}
+.topbar:hover{background:rgba(247,245,240,.98)}
+#tbTxt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbk{flex:none;border:1px solid var(--ink);border-radius:var(--r);padding:2px 8px;color:var(--ink);font-size:12px}
+.sheet{position:fixed;top:50px;right:max(5vw,20px);z-index:41;width:min(340px,calc(100vw - 40px));background:var(--card);border:1px solid var(--ink);border-radius:var(--r);box-shadow:6px 6px 0 var(--paper-2);padding:14px;display:none}
+.sheet.open{display:block;animation:push .25s ease}
+.sheet .cap{font:500 12px var(--mono);color:var(--mute);margin:0 0 10px}
+@media(min-width:1101px){.sheet{display:none!important}}
+.topbar.show{transform:none}
+.topbar b{color:var(--acc-t);font-weight:500}
+.topbar i{position:absolute;left:0;bottom:-1px;height:2px;background:var(--acc);width:0}
+@media(min-width:1101px){.topbar{display:none}}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}.rail{display:none}}
+main{min-width:0}
+
+/* peta materi berbentuk grammar */
+.map{padding:clamp(64px,9vw,120px) 0 clamp(40px,5vw,64px)}
+.map h2,.sec h2{font:400 clamp(38px,5vw,60px)/1.04 var(--serif);letter-spacing:-.025em;margin-bottom:24px;max-width:15em}
+.map .lede{max-width:36em;color:var(--text)}
+.gram{font:400 clamp(16px,1.8vw,20px)/1.7 var(--mono);padding:18px 0;margin:30px 0 8px;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gram .pr{display:grid;grid-template-columns:7.5em 1.6em minmax(0,1fr);white-space:nowrap}
+.gram .lhs{color:var(--acc-t)}.gram .ar{color:var(--mute)}
+.gram a{color:var(--acc-t);text-decoration:none;border-bottom:1px dashed var(--acc)}
+.gram a:hover{background:var(--acc-50)}
+.toc{list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--ink)}
+.toc a{display:grid;grid-template-columns:8.5em 2em minmax(0,1fr) auto;align-items:baseline;gap:0 10px;padding:15px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);transition:background .2s,padding .2s}
+.toc a:hover{background:var(--card);padding-left:12px;color:var(--ink)}
+.toc .sym{font:500 15px var(--mono);color:var(--acc-t)}
+.toc .ar{font:400 15px var(--mono);color:var(--mute)}
+.toc .q{font:400 clamp(19px,2vw,23px)/1.3 var(--serif);letter-spacing:-.01em}
+.toc .tm{font:400 13px var(--mono);color:var(--mute)}
+.toc .grp{font:500 12px var(--mono);color:var(--mute);padding:22px 4px 8px;border-bottom:1px solid var(--line);letter-spacing:.04em}
+@media(max-width:700px){.toc a{grid-template-columns:auto 1.6em minmax(0,1fr)}.toc .tm{grid-column:3}.gram .pr{grid-template-columns:6.5em 1.4em auto}}
+
+/* bagian materi */
+.sec{padding:clamp(72px,9vw,120px) 0 0}
+.sec>h2{margin-bottom:22px}
+.stand{font:400 clamp(21px,2.2vw,25px)/1.45 var(--serif);color:var(--text);max-width:30em;margin:0 0 40px;letter-spacing:-.005em}
+.sec h3{font:600 clamp(21px,2vw,24px)/1.25 var(--sans);letter-spacing:-.015em;margin:64px 0 14px;max-width:32em}
+.sec h3::before{content:"";display:block;width:28px;height:2px;background:var(--acc);margin-bottom:16px}
+.txt{max-width:var(--measure)}
+.def{position:relative;background:var(--card);border:1px solid var(--ink);border-radius:var(--r);padding:28px 26px 24px;margin:38px 0 32px;max-width:var(--measure)}
+.def::before{content:attr(data-l);position:absolute;top:-10px;left:18px;padding:0 8px;background:var(--paper);font:500 12px/20px var(--mono);color:var(--acc-t)}
+.def .lead{margin:0 0 12px}
+.def .rule{font:400 clamp(17px,4.4vw,27px) var(--mono);margin:0 0 18px;color:var(--ink)}
+.def .rule .x{color:var(--acc-t);font-weight:500}
+.def dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:0;font-size:16px}
+.def dt{font-family:var(--mono);color:var(--acc-t);font-size:15px;padding-top:2px}
+.def dd{margin:0}
+.def ol{margin:0;padding-left:1.2em;font-size:16px}.def ol li{margin-bottom:4px}
+.rules{border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin:22px 0 34px;max-width:37em}
+.rules table{width:100%;border-collapse:collapse;font-size:15.5px}
+.rules td{padding:11px 24px 11px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
+.rules tr:last-child td{border-bottom:0}
+.rules td:first-child{font:400 15px var(--mono);white-space:nowrap;width:1%;color:var(--ink)}
+.rules td:nth-child(2){color:var(--mute)}
+@media(max-width:640px){.rules td:first-child{white-space:normal;width:auto;min-width:9em}.rules td{padding-right:14px}}
+.aside{font-size:15.5px;color:var(--mute);border-left:2px solid var(--line);padding-left:16px;margin-top:8px}
+figure{margin:0}
+.fig{margin:10px 0 44px}
+.fig.narrow{max-width:760px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(10px,1.6vw,18px)}
+.wider{min-width:720px}
+.amb{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.amb>div{padding:14px 8px 4px}.amb>div+div{border-left:1px solid var(--line)}
+.amb .tcap{text-align:center;margin:4px 0 10px;font-size:14px;color:var(--mute)}
+@media(max-width:560px){.amb>div+div{border-left:0;border-top:1px solid var(--line)}}
+.swipe{display:none;font:500 12px var(--mono);color:var(--mute);margin-top:8px}
+.ovf+.swipe{display:block}
+.ovf:not(.end){-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.panel svg{display:block;width:100%;height:auto}
+.panel svg.tree{width:auto;max-width:100%}
+.wide{min-width:640px}
+figcaption{font-size:14.5px;color:var(--mute);margin-top:14px;line-height:1.55;max-width:42em}
+figcaption b{color:var(--ink);font-weight:600}
+.hint{font-size:14px;color:var(--mute);margin-top:12px}.flush{margin:0}
+
+/* tabel perbandingan */
+.ctab{border-top:1px solid var(--ink);margin:8px 0}.ctab.gap{margin-top:28px}
+.ctab table{width:100%;border-collapse:collapse;font-size:15px}
+.ctab th,.ctab td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.ctab thead th{font-weight:600;font-size:13.5px;color:var(--ink)}
+.ctab .hl{background:var(--acc-50)}
+.ctab thead th.hl{background:var(--acc-100)}
+.ctab tbody th{font-weight:500;color:var(--mute);width:16%}
+@media(max-width:640px){.ctab table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack th,.stack td{display:flow-root;border:0;padding:3px 4px;padding-inline-start:9em;text-align:start;background:none!important}.stack tbody th{width:auto;padding-inline-start:4px;color:var(--ink);font-weight:600}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);font-size:13px}}
+
+/* hierarki */
+.chom{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,3vw,40px);align-items:start;margin:8px 0 44px}
+.chom svg .lv{cursor:pointer}
+.chom svg .lv.act rect{stroke:var(--acc);stroke-width:3;stroke-dasharray:none}
+.chom svg .lv:focus{outline:none}.chom svg .lv:focus-visible rect{stroke:var(--acc-t);stroke-width:3}
+.info{border-top:1px solid var(--ink)}
+.info .ih{padding:16px 0 14px;border-bottom:1px solid var(--line)}
+.info .ih span{font:500 12px var(--mono);color:var(--acc-t);display:block;margin-bottom:4px}
+.info .ih b{font:400 30px/1.1 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+.info dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;font-size:15.5px}
+.info dt{color:var(--mute);padding:11px 0;border-bottom:1px solid var(--line-2);font-size:14px}
+.info dd{margin:0;padding:11px 0;border-bottom:1px solid var(--line-2)}
+@media(max-width:960px){.chom{grid-template-columns:1fr}}
+
+/* alasan */
+.why{margin:8px 0 40px;max-width:calc(var(--measure) + 72px)}
+.why>div{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.why>div:first-child{border-top-color:var(--ink)}
+.why .n{font:400 30px/1 var(--serif);color:var(--acc)}
+.why h4{font:600 19px/1.35 var(--sans);margin:0 0 8px}
+.why p{margin:0}
+.vs{display:grid;grid-template-columns:1fr 1fr;max-width:calc(var(--measure) + 160px);border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.vs>div{padding:22px 24px 22px 0}
+.vs>div+div{padding:22px 0 22px 24px;border-left:1px solid var(--line)}
+.vs h4{margin:0 0 12px;font:500 13px var(--mono);color:var(--mute)}
+.vs>div+div h4{color:var(--acc-t)}
+.vs pre{font:14px/1.9 var(--mono);margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.vs p{font-size:15.5px;margin:0}
+@media(max-width:700px){.vs{grid-template-columns:1fr}.vs>div+div{padding:22px 0;border-left:0;border-top:1px solid var(--line)}}
+
+/* simulator */
+.box{margin:34px 0 12px;border:1px solid var(--ink);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:4px 4px 0 var(--paper-2)}
+.box .hd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 20px;padding:12px 20px;border-bottom:1px solid var(--ink);background:var(--paper);color:var(--ink);font-size:14px}
+.box .hd b{font-weight:600}.box .hd b::before{content:"▸ ";color:var(--acc)}
+.box .hd span{font:400 12.5px var(--mono);color:var(--mute)}
+.box .body{padding:clamp(18px,3vw,30px)}
+.seg{display:inline-flex;max-width:100%;overflow-x:auto;border:1px solid var(--ink);border-radius:var(--r);margin-bottom:22px}
+.seg button{flex:none;white-space:nowrap;border:0;border-radius:0;min-height:38px;font-size:14px;padding:0 16px}.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+@media(max-width:640px){.seg{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:1px;background:var(--ink)}.seg button{background:var(--card)}.seg button+button{border-left:0}.seg button:last-child:nth-child(odd){grid-column:span 2}}
+.ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.msg{text-align:center;max-width:44em;margin:0 auto 20px;min-height:3.4em;font-size:16px}
+.msg.ok{color:var(--ok);font-weight:600}.msg.no{color:var(--no);font-weight:600}
+.trail{font:400 13px var(--mono);color:var(--mute);padding:14px 20px;border-top:1px solid var(--line);overflow-wrap:anywhere;background:var(--paper)}
+.trail b{color:var(--ink);font-weight:500}
+.form{display:flex;flex-wrap:wrap;justify-content:center;min-height:62px;margin-bottom:18px}
+.t{font:400 clamp(17px,3vw,23px) var(--mono);width:clamp(32px,5.4vw,46px);height:clamp(42px,6.6vw,54px);display:grid;place-items:center;border:1px solid var(--ink);margin-left:-1px;background:var(--card)}
+.t.nt{color:var(--acc-t)}
+.t.on{background:var(--acc);color:#fff;border-color:var(--ink)}
+.t.eps{color:var(--mute);border-style:dashed}
+.rbtn{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.rbtn button{font:400 14.5px var(--mono);border-color:var(--line);padding:0 16px}
+.rbtn button:not(:disabled){border-color:var(--ink)}
+.rbtn button:not(:disabled):hover{background:var(--acc-50);border-color:var(--acc)}
+.treebox{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px calc(-1*clamp(18px,3vw,30px)) 22px;padding:16px 0;overflow-x:auto;background:var(--paper)}
+.treebox svg{display:block;margin:0 auto}
+.tree .ln{stroke:var(--ink);stroke-width:1;fill:none}
+.tree text{font-family:var(--mono);font-size:16px;text-anchor:middle;dominant-baseline:central}
+.tree .ntx{fill:var(--acc-t);font-weight:500}
+.tree .tx{fill:var(--ink)}
+.tree .ex{fill:var(--mute);font-style:italic}
+.tree .pend rect{fill:var(--card);stroke:var(--acc)}
+.tree .cur rect{fill:var(--acc);stroke:var(--ink)}
+.tree .cur text{fill:#fff}
+.inrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.inrow label{font-size:14px;font-weight:500}
+#cIn{width:20ch}
+.inrow input{font:16px var(--mono);min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink);width:15ch}
+.pre{display:flex;gap:6px;flex-wrap:wrap}
+.pre button{font:400 14px var(--mono);padding:0 12px;border-color:var(--line);min-height:38px}
+.pre button:hover{border-color:var(--ink)}
+.pdaview{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:24px;align-items:start;margin:22px 0 6px}
+.lane{font:500 12px var(--mono);color:var(--mute);margin-bottom:8px}
+.tape{display:flex;padding:22px 0 8px 1px;overflow-x:auto}
+.cell{position:relative;flex:none;width:clamp(32px,5.4vw,46px);height:clamp(42px,6.6vw,52px);display:grid;place-items:center;border:1px solid var(--ink);margin-left:-1px;font:clamp(16px,2.8vw,21px) var(--mono);background:var(--card)}
+.cell.used{color:#B5B1A8;background:var(--paper-2)}
+.cell.endc{color:var(--mute);background:var(--paper)}
+.cell.cur{background:var(--acc-100);transition:background .2s}
+.cell.cur::before{content:"";position:absolute;top:-17px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:9px solid var(--acc)}
+.ctrl{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+.qbox{display:grid;place-items:center;width:64px;height:64px;border:1px solid var(--ink);border-radius:50%;font:500 20px var(--mono);background:var(--card)}
+.qbox.fin{box-shadow:0 0 0 4px var(--card),0 0 0 5px var(--ink);background:var(--acc-50)}
+.ctrl .ql{font-size:14px;color:var(--mute);line-height:1.55}
+.ctrl .ql b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.stk{display:flex;flex-direction:column;align-items:center}
+.stk .cells{display:flex;flex-direction:column;border:1px solid var(--ink);border-top:0;width:72px;min-height:60px;justify-content:flex-end;border-radius:0;overflow:hidden}
+.stk .sc{height:40px;display:grid;place-items:center;border-top:1px solid var(--ink);font:19px var(--mono);background:var(--card)}
+.stk .sc.top{background:var(--acc);color:#fff}
+.stk .sc.grow{animation:grow .32s cubic-bezier(.2,.8,.2,1)}@keyframes grow{from{transform:translateY(-16px);opacity:0}}
+.msg{transition:opacity .2s}
+.stk .sc.more{font-size:13px;color:var(--mute);background:var(--paper-2)}
+.stk .cap{font:500 12px var(--mono);color:var(--mute);margin-bottom:6px}
+.cnt{text-align:center;font:400 13px var(--mono);color:var(--mute);margin:6px 0 10px}
+.delta{border-top:1px solid var(--line)}
+.delta summary{padding:14px 20px;cursor:pointer;font-weight:500;font-size:15px}
+.delta table{width:100%;border-collapse:collapse;font-size:14px}
+.delta th,.delta td{text-align:left;padding:8px 16px;border-top:1px solid var(--line-2);white-space:nowrap}
+.delta th{font-weight:600;background:var(--paper);font-size:13px}
+.delta td{font-family:var(--mono);font-size:13.5px}
+.delta td:last-child{font-family:var(--sans);color:var(--mute);white-space:normal;font-size:14px}
+.delta tr.on td{background:var(--acc-100);color:var(--ink)}
+.delta .note{padding:12px 20px 14px;font-size:14px;color:var(--mute);margin:0}
+@media(max-width:640px){.pdaview{grid-template-columns:1fr}.stk{align-items:flex-start}}
+
+/* contoh */
+.cards{border-top:1px solid var(--ink);margin-top:8px}
+.card{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);gap:10px clamp(24px,4vw,56px);padding:30px 0;border-bottom:1px solid var(--line)}
+.card .k{font:500 12.5px var(--mono);color:var(--acc-t)}
+.card h4{font:400 28px/1.15 var(--serif);letter-spacing:-.02em;margin:6px 0 14px}
+.card .g{font:400 15px/1.7 var(--mono);color:var(--ink);background:var(--card);border:1px solid var(--line);padding:10px 14px;overflow-wrap:anywhere;border-radius:var(--r)}
+.card p{font-size:16.5px;margin:0 0 14px}
+.card .yn{font-size:15px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin-bottom:10px}
+.card .yn span:nth-child(odd){color:var(--mute)}
+.card .yn code{font-size:14px}
+.card .go{border:0;background:none;padding:0;min-height:40px;color:var(--acc-t);font-weight:500;border-radius:0}
+.card .go::after{content:"\00a0→";display:inline-block;transition:transform .2s}
+.card .go:hover{background:none;text-decoration:underline;text-underline-offset:3px}.card .go:hover::after{transform:translateX(4px)}
+.card.full{display:block;margin-top:32px;padding:26px 28px;background:var(--acc-50);border:0;border-left:3px solid var(--acc);border-radius:0}
+.card.full h4{color:var(--ink)}
+
+
+.card.full ol{margin:0 0 4px;padding-left:1.2em;font-size:16.5px}.card.full li{margin-bottom:8px}
+@media(max-width:860px){.card{grid-template-columns:1fr}}
+
+/* pemanfaatan */
+.pipe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);border:1px solid var(--line);border-radius:var(--r);margin-top:18px;background:var(--paper)}
+.pipe>div{padding:16px 18px}
+#cP{grid-column:2;grid-row:1/span 2;border-left:1px solid var(--line);background:var(--card);border-radius:0}
+#cE{grid-column:1;grid-row:2;border-top:1px solid var(--line)}
+.pipe .st{font:500 12px var(--mono);color:var(--mute);margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+.pipe .st i{font-style:normal;color:var(--acc-t)}
+.pipe .bad .st{color:var(--no)}
+.toks{display:flex;flex-wrap:wrap;gap:6px}
+.tok{border:1px solid var(--ink);border-radius:var(--r);padding:3px 9px;font:14px var(--mono);display:flex;flex-direction:column;align-items:center;line-height:1.3;background:var(--card)}
+.tok small{font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.04em}
+.res{font:400 clamp(34px,5vw,48px)/1.1 var(--serif);color:var(--ink)}
+.err{color:var(--no);font-size:15px}
+.ctree{overflow-x:auto;margin-top:10px}
+.ctree svg{display:block;margin:0 auto}
+@media(max-width:760px){.pipe{grid-template-columns:1fr}#cP,#cE{grid-column:1;grid-row:auto;border-left:0;border-top:1px solid var(--line);border-radius:0}}
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:8px}
+.apps>div{padding:24px 28px 26px 0;border-bottom:1px solid var(--line)}
+.apps>div:nth-child(even){padding:24px 0 26px 28px;border-left:1px solid var(--line)}
+.apps h4{font:400 25px/1.2 var(--serif);letter-spacing:-.015em;margin:10px 0 8px}
+.apps p{font-size:16.5px;margin:0}
+.tag{display:inline-block;font:500 11.5px var(--mono);padding:2px 9px;border:1px solid var(--ink);border-radius:var(--r);color:var(--ink)}
+.tag.b{background:var(--acc-100);border-color:var(--acc-100)}
+@media(max-width:860px){.apps{grid-template-columns:1fr}.apps>div,.apps>div:nth-child(even){padding:22px 0;border-left:0}}
+
+/* latihan */
+#latihan{padding-bottom:clamp(72px,9vw,120px)}
+.quiz{max-width:calc(var(--measure) + 160px);border-top:1px solid var(--ink)}
+.qz{padding:26px 0;border-bottom:1px solid var(--line)}
+.qz .qq{font:400 clamp(20px,2vw,23px)/1.35 var(--serif);letter-spacing:-.01em;margin:0 0 16px;color:var(--ink)}
+.qz .qq span{font:500 13px var(--mono);color:var(--acc-t);margin-right:12px;vertical-align:.15em}
+.qz .op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.qz .op button{display:flex;align-items:flex-start;gap:12px;text-align:left;font-weight:400;border:1px solid transparent;background:none;padding:8px 10px;line-height:1.45;border-radius:var(--r);min-height:0}
+.qz .op button:not(:disabled):hover{background:var(--card);border-color:var(--line)}
+.qz .op .lt{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--ink);border-radius:var(--r);font:500 12px var(--mono);margin-top:1px;transition:background .2s,color .2s}
+.qz .op button.y{color:var(--ok);font-weight:500}.qz .op button.y .lt{background:var(--ok);border-color:var(--ok);color:#fff}
+.qz .op button.n{color:var(--no)}.qz .op button.n .lt{background:var(--no);border-color:var(--no);color:#fff}
+.qz.done .op button:disabled{opacity:1}.qz.done .op button:not(.y):not(.n){color:var(--mute)}
+.qz .ex{font-size:15.5px;color:var(--text);margin:14px 0 0 46px;display:none;padding-left:14px;border-left:2px solid var(--acc)}
+.qz.done .ex{display:block;animation:push .3s ease}
+.score{font:400 14px var(--mono);color:var(--mute);margin-bottom:18px}
+@media(max-width:640px){.qz .op{grid-template-columns:1fr}}
+
+/* ringkasan */
+.foot{background:var(--ink);color:#D9D4C9;padding:clamp(72px,9vw,120px) max(5vw,20px) 56px}
+.foot .fw{max-width:1240px;margin:0 auto}
+.foot .kick{color:#9C978C}.foot .kick span{color:#F19A6E}
+.foot h2{font:400 clamp(38px,5vw,60px)/1.04 var(--serif);letter-spacing:-.025em;color:var(--paper);margin-bottom:12px}
+.foot .lede{color:#B5B0A5;max-width:34em}
+.sum{margin-top:36px;border-top:1px solid #3A3B40}
+.sum>div{display:grid;grid-template-columns:9em 2em minmax(0,1fr);gap:0 10px;padding:18px 0;border-bottom:1px solid #3A3B40;align-items:baseline}
+.sum .sym{font:500 15px var(--mono);color:#F19A6E}
+.sum .ar{font:400 15px var(--mono);color:#7D786E}
+.sum p{margin:0;color:#E6E2D8}
+.sum code{color:#fff}
+.refs{margin-top:48px;font-size:14.5px;color:#B5B0A5;display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px}
+.refs b{color:var(--paper);font-weight:500;font:500 13px var(--mono)}
+.refs ul{margin:0;padding-left:1.1em}.refs li{margin-bottom:5px}
+.end{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:56px;padding-top:20px;border-top:1px solid #3A3B40;font:400 13px var(--mono);color:#7D786E}
+.end a{color:#E6E2D8;text-decoration-color:#F19A6E}
+@media(max-width:700px){.sum>div{grid-template-columns:1fr}.sum .ar{display:none}.refs{grid-template-columns:1fr}}
+
+.rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+/* website 2 */
+.hero h1.h1b{font-size:clamp(44px,6.6vw,100px);line-height:.98;max-width:15ch}
+#arcs .sym.rb{font-size:13px;font-weight:500}
+#arcs .sym.u{fill:var(--mute);font-weight:400}
+#arcs .arc.knot{stroke-width:2}
+#arcs.focus .arc.knot.on{stroke:var(--no)}
+.pick{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,3vw,44px);align-items:start;margin:10px 0 20px}
+.pick ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.pick li button{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px;min-height:0;font-weight:400;line-height:1.45;background:none}
+.pick li button .n{font:500 12px var(--mono);color:var(--mute);padding-top:3px}
+.pick li button:hover{background:var(--card)}
+.pick li button[aria-pressed=true]{background:var(--acc-50)}
+.pick li button[aria-pressed=true] .n{color:var(--acc-t)}
+.pick .info{position:sticky;top:32px}
+@media(max-width:960px){.pick{grid-template-columns:1fr}.pick .info{position:static}}
+.wideinput{width:min(100%,46ch)!important}
+.dpanel,.jpanel{margin:18px 0 14px;background:var(--paper)}
+#dSvg .st circle{fill:var(--card);stroke:var(--ink);stroke-width:1.2;transition:fill .2s}
+#dSvg .st circle.in2{fill:none}
+#dSvg .st text{font:500 16px var(--mono);text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+#dSvg .st.vis circle:not(.in2){fill:var(--acc-50)}
+#dSvg .st.on circle:not(.in2){fill:var(--acc)}
+#dSvg .st.on circle.in2{stroke:#fff}
+#dSvg .st.on text{fill:#fff}
+.trace{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;font:400 14px var(--mono);margin-bottom:10px;min-height:30px}
+.trace .qs{border:1px solid var(--ink);border-radius:var(--r);padding:2px 8px;background:var(--card)}
+.trace .qs.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
+.trace .qs.dead{border-color:var(--no);color:var(--no);background:#FBEAE8}
+.trace .ed{color:var(--acc-t);padding:0 6px;position:relative}
+.trace .ed::after{content:"→";color:var(--mute);margin-left:4px}
+#jPre{margin:8px 0 4px}
+#jPre button{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#jSvg{display:block}
+#jSvg text{font:400 15px var(--mono);text-anchor:middle;fill:var(--ink)}
+#jSvg text.s{fill:#A9A49A}
+#jSvg text.b{fill:var(--acc-t);font-weight:500}
+#jSvg rect.eb{fill:#FBEAE8;stroke:var(--no)}
+.jstat{display:flex;flex-wrap:wrap;gap:6px 22px;font:400 13px var(--mono);color:var(--mute);margin-bottom:14px}
+.jstat b{color:var(--ink);font-weight:500}
+.sqlq{font:400 15px/1.6 var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:14px 0;overflow-wrap:anywhere;color:var(--ink)}
+.sqlq mark{background:var(--acc-50);color:var(--acc-t);padding:1px 2px;border-bottom:2px solid var(--acc)}
+#qTok{margin-bottom:18px}
+.tok.lit{background:var(--acc-50);border-color:var(--acc)}
+.tok.bad{background:#FBEAE8;border-color:var(--no);color:var(--no)}
+.dotb{border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin:18px 0 30px;overflow-x:auto}
+.dotb div{display:grid;grid-template-columns:6.5em minmax(0,1fr);padding:10px 0;white-space:nowrap}
+.dotb div+div{border-top:1px solid var(--line-2)}
+.dotb span{font:500 12px var(--mono);color:var(--mute);padding-top:3px}
+.dotb code{font-size:15px;letter-spacing:.06em}
+.tcenter{overflow-x:auto}.tcenter svg{display:block;margin:0 auto}
+.ctab td.no{color:var(--no);font-weight:500}
+/* tautan ke website lain */
+.next{display:block;margin-top:56px;padding:28px 30px;border:1px solid #3A3B40;border-radius:var(--r);text-decoration:none;color:#E6E2D8;transition:border-color .2s,background .2s}
+.next:hover{border-color:#F19A6E;background:#1F2025;color:#E6E2D8}
+.next .kick{margin:0 0 10px}
+.next b{display:block;font:400 clamp(26px,3vw,36px)/1.1 var(--serif);color:var(--paper);letter-spacing:-.02em;margin-bottom:10px}
+.next .go{font-size:15px;color:#B5B0A5}
+</style>
+</head>
+<body>
+<button class="topbar" id="topbar" aria-expanded="false" aria-controls="sheet"><span id="tbTxt"></span><span class="tbk" id="tbK"></span><i id="tbPg"></i></button>
+<div class="sheet" id="sheet" role="dialog" aria-label="Stack konteks"><p class="cap">stack konteks · ketuk untuk melompat</p><ol id="sStack" class="rlist"></ol><div class="z">Z₀ · awal halaman</div></div>
+
+<header class="hero"><div class="hin">
+  <div class="htop"><span><b>Teori Bahasa Formal dan Automata</b> · Website 2 dari 2</span><span>compiler · data · RNA · keamanan</span></div>
+  <h1 class="h1b">Pemanfaatan Teori Bahasa Formal dan Automata</h1>
+  <p class="lede">Setiap kali kode dikompilasi, file JSON dibaca, atau struktur RNA diprediksi, ada automata yang bekerja di baliknya. Website ini menelusuri di mana saja teori bahasa formal dipakai, lengkap dengan demonstrasi yang bisa langsung dicoba. Dasar teorinya dibahas di <a href="https://refan-whale.github.io/Context-Free-Language/">website pertama</a>.</p>
+  <div class="btns"><a class="btn pri" href="#peta">Mulai membaca</a><a class="btn" href="#sim-comp">Coba compiler mini</a></div>
+  <div class="arcwrap">
+    <svg id="arcs" role="img" aria-label="Diagram busur pasangan basa pada untai RNA"></svg>
+    <div class="arcbar">
+      <p id="arcCap"></p>
+      <div class="bt"><button id="arcNew">Untai baru</button><button id="arcMode">Tambahkan pseudoknot</button></div>
+    </div>
+  </div>
+</div></header>
+
+<div class="layout">
+<nav class="rail" aria-label="Posisi baca">
+  <div class="in">
+    <p class="cap">stack konteks</p>
+    <ol id="rStack"></ol>
+    <div class="z">Z₀ · awal halaman</div>
+    <p class="hint2" id="rHint"></p>
+    <div class="pg"><i id="rPg"></i></div>
+  </div>
+</nav>
+<main>
+
+<section class="map" id="peta">
+  <p class="kick"><span>§00</span>Peta materi</p>
+  <h2>Tujuh tempat teori ini bekerja.</h2>
+  <p class="lede">Simbol awalnya adalah <span class="nt">Pemanfaatan</span>. Ia diturunkan menjadi satu prinsip umum, lima bidang penerapan, dan satu bagian tentang batas yang tidak bisa dilewati. Klik nonterminal mana pun untuk menuju bagiannya.</p>
+  <div class="gram">
+    <div class="pr"><span class="lhs">Pemanfaatan</span><span class="ar">→</span><span><a href="#prinsip">Prinsip</a> <a href="#compiler">Compiler</a> <a href="#teks">Teks</a> <a href="#data">Data</a></span></div>
+    <div class="pr"><span class="lhs"></span><span class="ar"></span><span><a href="#alami">Alami</a> <a href="#keamanan">Keamanan</a> <a href="#batas">Batas</a></span></div>
+  </div>
+  <ol class="toc">
+    <li class="grp">PRINSIP</li>
+    <li><a href="#prinsip"><span class="sym">Prinsip</span><span class="ar">⇒</span><span class="q">Satu pola di balik semua penerapan</span><span class="tm"></span></a></li>
+    <li class="grp">BIDANG PENERAPAN</li>
+    <li><a href="#compiler"><span class="sym">Compiler</span><span class="ar">⇒</span><span class="q">Compiler dan interpreter</span><span class="tm"></span></a></li>
+    <li><a href="#teks"><span class="sym">Teks</span><span class="ar">⇒</span><span class="q">Pencarian teks dan validasi input</span><span class="tm"></span></a></li>
+    <li><a href="#data"><span class="sym">Data</span><span class="ar">⇒</span><span class="q">Format data dan protokol jaringan</span><span class="tm"></span></a></li>
+    <li><a href="#alami"><span class="sym">Alami</span><span class="ar">⇒</span><span class="q">Bahasa alami dan bioinformatika</span><span class="tm"></span></a></li>
+    <li><a href="#keamanan"><span class="sym">Keamanan</span><span class="ar">⇒</span><span class="q">Keamanan dan verifikasi program</span><span class="tm"></span></a></li>
+    <li class="grp">BATAS</li>
+    <li><a href="#batas"><span class="sym">Batas</span><span class="ar">⇒</span><span class="q">Hal-hal yang mustahil dikerjakan algoritma</span><span class="tm"></span></a></li>
+  </ol>
+</section>
+
+<!-- 01 PRINSIP -->
+<section class="sec" id="prinsip" data-k="01" data-n="Prinsip">
+    <p class="kick"><span>§01</span>Prinsip</p>
+    <h2>Satu pola di balik semua penerapan</h2>
+    <p class="stand">Kenali struktur masukan, pilih kelas bahasa terendah yang cukup untuk mendeskripsikannya, lalu gunakan mesin yang sesuai.</p>
+    <div class="txt">
+      <p>Teori bahasa formal berawal dari pertanyaan abstrak: string seperti apa yang bisa dikenali oleh mesin dengan memori tertentu? Jawabannya ternyata menjadi panduan praktis. Setiap kali sebuah program harus membaca masukan yang terstruktur, entah kode sumber, file konfigurasi, paket jaringan, atau untai DNA, perancangnya sebenarnya sedang memilih satu tingkat dalam hierarki Chomsky.</p>
+      <p>Kata kuncinya adalah <strong>terendah yang cukup</strong>. Kelas yang terlalu rendah membuat sebagian masukan yang sah tidak bisa ditangani. Kelas yang terlalu tinggi membuat pemrosesan lebih mahal, dan yang lebih berbahaya, membuat banyak pertanyaan penting tentang masukan itu tidak lagi bisa dijawab oleh algoritma mana pun.</p>
+    </div>
+    <div class="ctab scroll gap"><table class="stack">
+      <thead><tr><th>Kelas</th><th>Mesin</th><th>Biaya mengenali</th><th>Penerapan khas</th></tr></thead>
+      <tbody>
+        <tr><th>Tipe 3 · Reguler</th><td>Finite automata</td><td>Waktu linear, memori tetap</td><td>Lexer, ekspresi reguler, validasi format, protokol, alur antarmuka</td></tr>
+        <tr><th class="hl">Tipe 2 · Context free</th><td class="hl">Pushdown automata</td><td class="hl">O(n³) secara umum, linear untuk subkelas deterministik</td><td class="hl">Parser bahasa pemrograman, JSON dan XML, struktur kalimat, struktur RNA</td></tr>
+        <tr><th>Tipe 1 · Context sensitive</th><td>Linear bounded automata</td><td>PSPACE-complete secara umum</td><td>Jarang dipakai langsung; aturan yang bergantung konteks biasanya ditangani dengan cara lain</td></tr>
+        <tr><th>Tipe 0 · Recursively enumerable</th><td>Mesin Turing</td><td>Mungkin tidak pernah berhenti</td><td>Batas teoretis bagi alat analisis program</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="txt">
+      <h3>Coba sendiri: pilih kelas yang tepat</h3>
+      <p>Delapan masalah berikut muncul dalam pekerjaan sehari-hari seorang programmer. Pilih salah satu untuk melihat kelas bahasa yang cukup untuk menyelesaikannya, beserta alasannya.</p>
+    </div>
+    <div class="pick">
+      <ol id="pkList"></ol>
+      <div class="info" aria-live="polite">
+        <div class="ih"><span id="pkTy"></span><b id="pkNm"></b></div>
+        <dl>
+          <dt>Mesin</dt><dd id="pkMa"></dd>
+          <dt>Alasan</dt><dd id="pkWhy"></dd>
+          <dt>Di dunia nyata</dt><dd id="pkReal"></dd>
+        </dl>
+      </div>
+    </div>
+</section>
+
+<!-- 02 COMPILER -->
+<section class="sec" id="compiler" data-k="02" data-n="Compiler">
+    <p class="kick"><span>§02</span>Compiler</p>
+    <h2>Compiler dan interpreter</h2>
+    <p class="stand">Penerapan yang paling lengkap: beberapa tingkat hierarki Chomsky dipakai berurutan di dalam satu program.</p>
+    <div class="txt"><p>Compiler menerjemahkan kode yang ditulis manusia menjadi instruksi yang dijalankan mesin. Sebelum bisa menerjemahkan, compiler harus memahami struktur kode tersebut, dan pemahaman itu dibangun bertahap. Setiap tahap memakai kelas bahasa yang berbeda.</p></div>
+    <figure class="fig">
+      <div class="panel scroll"><svg class="wider" viewBox="0 0 880 176" role="img" aria-label="Tahapan compiler: kode sumber, lexer, parser, analisis semantik, kode target">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9" fill="none" stroke="var(--ink)" stroke-width="1.4"/></marker></defs>
+        <g font-family="IBM Plex Sans,sans-serif" text-anchor="middle"><rect x="6" y="64" width="132" height="70" fill="var(--card)" stroke="var(--ink)"/><text x="72" y="94" font-size="13.5" font-weight="500" fill="var(--ink)">Kode sumber</text><text x="72" y="116" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--mute)">x = 2+3*4</text><rect x="190" y="64" width="132" height="70" fill="var(--card)" stroke="var(--ink)"/><text x="256" y="94" font-size="13.5" font-weight="500" fill="var(--ink)">Lexer</text><text x="256" y="116" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--acc-t)">Tipe 3 · DFA</text><rect x="374" y="64" width="132" height="70" fill="var(--acc-50)" stroke="var(--ink)"/><text x="440" y="94" font-size="13.5" font-weight="600" fill="var(--ink)">Parser</text><text x="440" y="116" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--acc-t)">Tipe 2 · PDA</text><rect x="558" y="64" width="132" height="70" fill="var(--card)" stroke="var(--ink)"/><text x="624" y="94" font-size="13.5" font-weight="500" fill="var(--ink)">Analisis semantik</text><text x="624" y="116" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--mute)">di luar CFL</text><rect x="742" y="64" width="132" height="70" fill="var(--card)" stroke="var(--ink)"/><text x="808" y="94" font-size="13.5" font-weight="500" fill="var(--ink)">Kode target</text><text x="808" y="116" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--mute)">instruksi</text></g>
+        <g stroke="var(--ink)" fill="none"><path d="M138 99H188" marker-end="url(#ar2)"/><path d="M322 99H372" marker-end="url(#ar2)"/><path d="M506 99H556" marker-end="url(#ar2)"/><path d="M690 99H740" marker-end="url(#ar2)"/></g>
+        <g font-family="JetBrains Mono,monospace" font-size="11" fill="var(--mute)" text-anchor="middle"><text x="164" y="90">teks</text><text x="348" y="90">token</text><text x="532" y="90">pohon</text><text x="716" y="90">AST</text></g>
+        <g font-family="IBM Plex Sans,sans-serif" font-size="12" fill="var(--mute)" text-anchor="middle"><text x="256" y="160">Lex, Flex</text><text x="440" y="160">Yacc, Bison, ANTLR</text><text x="624" y="160">tabel simbol, tipe</text></g>
+      </svg></div>
+      <figcaption><b>Gambar 1.</b> Tahapan utama compiler dan kelas bahasa yang menanganinya. Nama perangkat di bawah kotak adalah generator yang membangun tahap tersebut dari spesifikasi formal.</figcaption>
+    </figure>
+    <div class="txt">
+      <h3>Lexer: dari ekspresi reguler ke DFA</h3>
+      <p>Tahap pertama memecah deretan karakter menjadi token: angka, nama variabel, kata kunci, operator. Pola setiap jenis token ditulis sebagai ekspresi reguler. Generator seperti Lex dan Flex lalu mengubah pola-pola itu menjadi satu automaton melalui tiga langkah: ekspresi reguler diubah menjadi NFA dengan konstruksi Thompson, NFA diubah menjadi DFA dengan konstruksi subset, lalu DFA diminimalkan. Hasilnya adalah lexer yang membaca setiap karakter tepat satu kali.</p>
+      <p>Bila beberapa pola cocok sekaligus, lexer mengikuti aturan <em>longest match</em>: ambil token terpanjang. Karena itu <code>&gt;=</code> dibaca sebagai satu operator, bukan <code>&gt;</code> lalu <code>=</code>.</p>
+
+      <h3>Parser: LL dan LR</h3>
+      <p>Tahap kedua memeriksa susunan token terhadap context free grammar dan membangun parse tree. Ada dua keluarga besar parser. Parser <strong>LL</strong> bekerja dari atas ke bawah: mulai dari simbol awal, lalu menebak aturan mana yang menghasilkan token berikutnya. Parser <strong>LR</strong> bekerja dari bawah ke atas: mengumpulkan token di stack sampai cocok dengan ruas kanan suatu aturan, lalu menggantinya dengan ruas kirinya. Keduanya berjalan dalam waktu linear untuk kelas grammar masing-masing.</p>
+      <p>Yacc dan Bison membangkitkan parser LALR(1), salah satu varian LR. ANTLR membangkitkan parser LL dengan algoritma ALL(*). Banyak compiler besar, seperti GCC dan Clang, memilih parser <em>recursive descent</em> yang ditulis tangan, yang pada dasarnya adalah parser LL. Pesan galat seperti <code>expected ';'</code> berasal dari tahap ini: parser tahu token apa saja yang sah di posisi tersebut.</p>
+
+      <h3 id="sim-comp">Coba sendiri: compiler mini</h3>
+      <p>Kalkulator kecil berikut menjalankan tiga tahap pertama. Lexer-nya mengenali pola reguler untuk angka dan operator. Parser-nya mengikuti grammar ekspresi bertingkat:</p>
+    </div>
+    <div class="rules"><table>
+      <tr><td>E → E + T | E − T | T</td><td>penjumlahan dan pengurangan, prioritas terendah</td></tr>
+      <tr><td>T → T * F | T / F | F</td><td>perkalian dan pembagian, dikerjakan lebih dulu</td></tr>
+      <tr><td>F → ( E ) | angka</td><td>bilangan atau ekspresi dalam kurung</td></tr>
+    </table></div>
+    <div class="box" aria-live="polite">
+      <div class="hd"><b>Compiler mini</b><span>lexer → parser → evaluasi</span></div>
+      <div class="body">
+        <div class="inrow">
+          <label for="cIn">Ekspresi</label><input id="cIn" value="2+3*4" maxlength="40" autocomplete="off" spellcheck="false">
+          <div class="pre" id="cPre"><button>2+3*4</button><button>(2+3)*4</button><button>10-4-3</button><button>8/(3-3)</button><button>2+*3</button></div>
+        </div>
+        <div class="pipe">
+          <div id="cL"><div class="st">1 · Lexer <i>Tipe 3</i></div><div id="cTok"></div></div>
+          <div id="cP"><div class="st">2 · Parser <i>Tipe 2</i></div><div id="cMsgP" class="hint flush"></div><div class="ctree" id="cTree"></div></div>
+          <div id="cE"><div class="st">3 · Evaluasi <i>pohon</i></div><div id="cRes"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="txt">
+      <h3>Di luar context free grammar: analisis semantik</h3>
+      <p>Tidak semua aturan bahasa pemrograman bisa ditulis sebagai CFG. Aturan “variabel harus dideklarasikan sebelum dipakai” menuntut compiler mengingat nama yang sudah muncul lalu mencocokkannya dengan nama yang muncul kemudian. Polanya menyerupai bahasa <code>{ wcw }</code>, dan bahasa itu bukan context free. Pemeriksaan tipe juga serupa. Karena itu compiler memisahkan tugasnya: grammar memeriksa bentuk, sedangkan tabel simbol dan pemeriksa tipe memeriksa makna.</p>
+    </div>
+</section>
+
+<!-- 03 TEKS -->
+<section class="sec" id="teks" data-k="03" data-n="Teks">
+    <p class="kick"><span>§03</span>Teks</p>
+    <h2>Pencarian teks dan validasi input</h2>
+    <p class="stand">Ekspresi reguler adalah bahasa Tipe 3 yang paling sering diketik manusia, dan setiap ekspresi reguler sebenarnya adalah finite automaton.</p>
+    <div class="txt">
+      <p>Teorema Kleene menyatakan bahwa ekspresi reguler dan finite automata mendeskripsikan kelas bahasa yang sama. Ken Thompson memanfaatkan hasil ini pada akhir 1960-an ketika membangun pencarian pola untuk editor teks QED: pola yang diketik pengguna diterjemahkan menjadi automaton, lalu automaton itu dijalankan pada teks. Gagasan yang sama masih dipakai oleh <code>grep</code>, fitur cari-dan-ganti di editor, aturan validasi formulir, hingga filter pada sistem log.</p>
+
+      <h3>Coba sendiri: DFA untuk bilangan desimal</h3>
+      <p>Pola <code>-?[0-9]+(\.[0-9]+)?</code> menerima bilangan bulat atau desimal dengan tanda minus opsional. Automaton di bawah adalah DFA untuk pola tersebut. Ketik sesuatu dan amati state yang aktif berpindah karakter demi karakter.</p>
+    </div>
+    <div class="box" aria-live="polite">
+      <div class="hd"><b>Simulasi DFA</b><span>-?[0-9]+(\.[0-9]+)?</span></div>
+      <div class="body">
+        <div class="inrow">
+          <label for="dIn">Input</label><input id="dIn" value="-3.14" maxlength="20" autocomplete="off" spellcheck="false">
+          <div class="pre" id="dPre"><button>42</button><button>-3.14</button><button>3.</button><button>.5</button><button>1.2.3</button><button>-</button></div>
+        </div>
+        <div class="panel scroll dpanel"><svg id="dSvg" class="wide" viewBox="0 0 720 200" role="img" aria-label="Diagram state DFA untuk bilangan desimal"></svg></div>
+        <div class="trace" id="dTr"></div>
+        <p class="msg" id="dMsg"></p>
+      </div>
+    </div>
+    <div class="txt">
+      <h3>Ketika ekspresi reguler tidak lagi reguler</h3>
+      <p>Banyak mesin regex modern, seperti yang ada di Perl, Python, dan JavaScript, menambahkan fitur <em>backreference</em>. Pola <code>(a+)b\1</code> misalnya menuntut jumlah <code>a</code> di kedua sisi sama, dan itu sudah bukan bahasa reguler. Untuk mendukung fitur ini, mesin tersebut memakai <em>backtracking</em>: mencoba satu kemungkinan, mundur bila gagal, lalu mencoba kemungkinan lain.</p>
+      <p>Harga dari pendekatan ini bisa mahal. Pola seperti <code>(a+)+b</code> yang dicocokkan dengan deretan <code>a</code> tanpa <code>b</code> membuat jumlah percobaan tumbuh secara eksponensial. Celah ini dikenal sebagai ReDoS (regular expression denial of service). Pada Juli 2019, satu aturan regex dengan backtracking berlebihan membuat CPU server Cloudflare penuh dan layanannya terganggu di seluruh dunia. Pustaka seperti RE2 dari Google dan <code>regex</code> pada Rust memilih jalan lain: tetap setia pada automata dan menolak backreference, sehingga waktu pencocokannya dijamin linear.</p>
+
+      <h3>Mencari banyak kata sekaligus</h3>
+      <p>Antivirus harus memeriksa sebuah file terhadap ribuan pola tanda tangan sekaligus. Algoritma Aho–Corasick (1975) menggabungkan semua pola menjadi satu automaton, sehingga file cukup dibaca satu kali, berapa pun jumlah polanya. Teknik yang sama dipakai untuk penyaringan kata, deteksi intrusi jaringan, dan <code>fgrep</code>.</p>
+    </div>
+</section>
+
+<!-- 04 DATA -->
+<section class="sec" id="data" data-k="04" data-n="Data">
+    <p class="kick"><span>§04</span>Data</p>
+    <h2>Format data dan protokol jaringan</h2>
+    <p class="stand">Data yang berpindah antarsistem harus punya struktur yang bisa diperiksa mesin, dan grammar memberi struktur itu bentuk yang pasti.</p>
+    <div class="txt">
+      <p>JSON didefinisikan dalam RFC 8259 dengan notasi ABNF. XML didefinisikan oleh W3C dengan EBNF. SQL, YAML, dan hampir semua format konfigurasi juga punya grammar resmi. Grammar ini bukan sekadar dokumentasi: validator dan parser dibangun langsung darinya, sehingga data yang strukturnya rusak dapat ditolak sebelum menyentuh logika program.</p>
+      <p>Objek di dalam objek dan array di dalam array membuat format seperti JSON bersarang tanpa batas kedalaman. Karena itu pemeriksaannya membutuhkan stack, dengan prinsip yang persis sama seperti pushdown automata.</p>
+
+      <h3>Coba sendiri: pemeriksa struktur JSON</h3>
+      <p>Pemeriksa berikut hanya mengerjakan bagian yang membutuhkan stack, yaitu pasangan <code>{ }</code> dan <code>[ ]</code>. Kurung yang berada di dalam string diabaikan, sama seperti parser JSON sungguhan. Setiap pasangan digambar sebagai busur; perhatikan bahwa busurnya tidak pernah bersilangan.</p>
+    </div>
+    <div class="box" aria-live="polite">
+      <div class="hd"><b>Pemeriksa kurung JSON</b><span>push { [ · pop } ]</span></div>
+      <div class="body">
+        <div class="inrow">
+          <label for="jIn">JSON</label><input id="jIn" class="wideinput" maxlength="72" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="pre" id="jPre"></div>
+        <div class="panel scroll jpanel"><svg id="jSvg" role="img" aria-label="Busur pasangan kurung pada teks JSON"></svg></div>
+        <div class="jstat" id="jStat"></div>
+        <p class="msg" id="jMsg"></p>
+      </div>
+    </div>
+
+    <div class="txt">
+      <h3>Protokol jaringan sebagai finite state machine</h3>
+      <p>Protokol mengatur percakapan antara dua komputer: siapa yang boleh mengirim apa, dan kapan. Aturan seperti ini paling jelas ditulis sebagai finite state machine. Spesifikasi TCP (RFC 9293) mendefinisikan sebelas state koneksi. Gambar berikut menunjukkan jalur yang dilalui sisi klien ketika membuka lalu menutup sebuah koneksi.</p>
+    </div>
+    <figure class="fig">
+      <div class="panel scroll"><svg class="wider" viewBox="0 0 880 280" role="img" aria-label="Diagram state TCP sisi klien">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9" fill="none" stroke="var(--ink)" stroke-width="1.4"/></marker></defs>
+        <g font-family="JetBrains Mono,monospace" font-size="13" text-anchor="middle">
+          <rect x="40" y="56" width="140" height="44" rx="3" fill="var(--card)" stroke="var(--ink)"/><rect x="35" y="51" width="150" height="54" rx="5" fill="none" stroke="var(--ink)"/><text x="110" y="83" fill="var(--ink)">CLOSED</text>
+          <rect x="370" y="56" width="140" height="44" rx="3" fill="var(--card)" stroke="var(--ink)"/><text x="440" y="83" fill="var(--ink)">SYN-SENT</text>
+          <rect x="700" y="56" width="140" height="44" rx="3" fill="var(--acc-50)" stroke="var(--ink)"/><text x="770" y="83" fill="var(--ink)" font-weight="500">ESTABLISHED</text>
+          <rect x="700" y="186" width="140" height="44" rx="3" fill="var(--card)" stroke="var(--ink)"/><text x="770" y="213" fill="var(--ink)">FIN-WAIT-1</text>
+          <rect x="370" y="186" width="140" height="44" rx="3" fill="var(--card)" stroke="var(--ink)"/><text x="440" y="213" fill="var(--ink)">FIN-WAIT-2</text>
+          <rect x="40" y="186" width="140" height="44" rx="3" fill="var(--card)" stroke="var(--ink)"/><text x="110" y="213" fill="var(--ink)">TIME-WAIT</text>
+        </g>
+        <g stroke="var(--ink)" fill="none">
+          <path d="M187 78H366" marker-end="url(#ar3)"/><path d="M510 78H696" marker-end="url(#ar3)"/>
+          <path d="M770 100V182" marker-end="url(#ar3)"/><path d="M700 208H514" marker-end="url(#ar3)"/>
+          <path d="M370 208H184" marker-end="url(#ar3)"/><path d="M110 186V109" marker-end="url(#ar3)"/>
+        </g>
+        <g font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--acc-t)">
+          <text x="276" y="68" text-anchor="middle">kirim SYN</text>
+          <text x="603" y="62" text-anchor="middle">terima SYN+ACK</text><text x="603" y="96" text-anchor="middle" fill="var(--mute)">kirim ACK</text>
+          <text x="782" y="146">kirim FIN</text>
+          <text x="607" y="198" text-anchor="middle">terima ACK</text>
+          <text x="277" y="198" text-anchor="middle">terima FIN</text><text x="277" y="226" text-anchor="middle" fill="var(--mute)">kirim ACK</text>
+          <text x="122" y="146">tunggu 2×MSL</text>
+        </g>
+        <text x="770" y="44" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="var(--mute)">data dipertukarkan di sini</text>
+        <text x="110" y="262" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" fill="var(--mute)">kembali ke awal</text>
+      </svg></div>
+      <figcaption><b>Gambar 2.</b> Jalur state TCP di sisi klien, disederhanakan dari spesifikasi RFC 9293. Label oranye adalah peristiwa yang memicu perpindahan, dan label abu-abu adalah tindakan yang dilakukan mesin. CLOSED bergaris ganda karena menjadi state awal sekaligus akhir.</figcaption>
+    </figure>
+    <div class="txt">
+      <p>Menuliskan protokol sebagai state machine membuat dua hal menjadi mungkin. Pertama, semua kombinasi state dan peristiwa dapat didaftar, sehingga peristiwa yang datang pada state yang salah bisa ditangani secara eksplisit, tidak dibiarkan menjadi perilaku acak. Kedua, protokol dapat diuji secara sistematis, misalnya dengan memastikan setiap transisi pernah dilalui.</p>
+      <h3>Alur antarmuka aplikasi</h3>
+      <p>Prinsip yang sama dipakai di sisi antarmuka. Formulir login yang bisa berada dalam keadaan <em>kosong</em>, <em>mengirim</em>, <em>gagal</em>, <em>terkunci</em>, atau <em>berhasil</em> lebih mudah dikelola sebagai state machine daripada sebagai kumpulan variabel boolean yang saling bertabrakan. David Harel memperluas gagasan ini menjadi <em>statecharts</em> pada 1987, dan pustaka seperti XState membawanya ke pengembangan web modern.</p>
+    </div>
+</section>
+
+<!-- 05 ALAMI -->
+<section class="sec" id="alami" data-k="05" data-n="Alami">
+    <p class="kick"><span>§05</span>Alami</p>
+    <h2>Bahasa alami dan bioinformatika</h2>
+    <p class="stand">Kalimat manusia dan untai RNA punya satu kesamaan yang mengejutkan: keduanya tersusun bersarang.</p>
+    <div class="txt">
+      <p>Chomsky merumuskan hierarkinya justru untuk memahami bahasa manusia. Struktur sebuah kalimat dapat dimodelkan dengan context free grammar, dan parse tree-nya memperlihatkan bagian mana yang menjadi subjek, predikat, objek, atau keterangan.</p>
+      <h3>Struktur kalimat bahasa Indonesia</h3>
+      <p>Grammar kecil berikut cukup untuk mengurai kalimat sederhana berpola S-P-O-K:</p>
+    </div>
+    <div class="rules"><table>
+      <tr><td>K → S P O Ket | S P O | S P</td><td>kalimat</td></tr>
+      <tr><td>S → FN · O → FN</td><td>subjek dan objek berupa frasa nomina</td></tr>
+      <tr><td>P → V · Ket → Prep FN</td><td>predikat dan keterangan</td></tr>
+      <tr><td>FN → N | FN Ket</td><td>frasa nomina, boleh diperluas keterangan</td></tr>
+    </table></div>
+    <figure class="fig">
+      <div class="panel"><div class="tcenter" id="tK"></div></div>
+      <figcaption><b>Gambar 3.</b> Parse tree untuk kalimat “mahasiswa membaca buku di perpustakaan”. Label oranye adalah nonterminal, dan kata-kata di bagian bawah adalah terminal.</figcaption>
+    </figure>
+    <div class="txt">
+      <p>Bahasa alami penuh ambiguitas. Kalimat “saya melihat orang dengan teropong” punya dua parse tree: teropong bisa menjadi alat untuk melihat, atau menjadi barang yang dibawa orang itu.</p>
+    </div>
+    <figure class="fig">
+      <div class="panel amb">
+        <div><div class="tcenter" id="tA1"></div><p class="tcap">saya memakai teropong untuk melihat</p></div>
+        <div><div class="tcenter" id="tA2"></div><p class="tcap">orang yang saya lihat membawa teropong</p></div>
+      </div>
+      <figcaption><b>Gambar 4.</b> Perbedaannya terletak pada tempat <code>Ket</code> menempel: pada kalimat (kiri) atau di dalam frasa nomina objek (kanan).</figcaption>
+    </figure>
+    <div class="txt">
+      <p>Untuk memilih uraian yang paling masuk akal, pemroses bahasa memakai <strong>probabilistic CFG</strong> (PCFG): setiap aturan diberi peluang yang dipelajari dari kumpulan kalimat beranotasi seperti Penn Treebank, lalu parse tree dengan peluang tertinggi yang dipilih. Model bahasa modern sebagian besar berbasis jaringan saraf, tetapi parse tree tetap dipakai untuk analisis linguistik dan sebagai format anotasi data.</p>
+      <p class="aside">Bahasa manusia secara utuh tidak sepenuhnya context free. Shieber (1985) menunjukkan bahwa bahasa Jerman Swiss memiliki konstruksi “cross-serial” yang polanya menyerupai bahasa salinan { ww }, sehingga berada di luar Tipe 2.</p>
+
+      <h3>Struktur sekunder RNA</h3>
+      <p>RNA adalah untai panjang yang tersusun dari empat basa: A, U, G, dan C. Untai ini melipat ke dirinya sendiri, dan basa-basa tertentu saling berpasangan: G dengan C, A dengan U, serta G dengan U. Pada sebagian besar struktur, pasangan-pasangan ini bersarang persis seperti kurung. Diagram busur di bagian atas halaman ini adalah contohnya.</p>
+      <p>Para peneliti bahkan menuliskannya dengan notasi kurung, disebut <em>dot-bracket</em>: tanda kurung untuk basa yang berpasangan dan titik untuk basa yang bebas. Untai pada diagram di atas ditulis sebagai berikut:</p>
+    </div>
+    <div class="dotb"><div><span>urutan</span><code id="seqb"></code></div><div><span>struktur</span><code id="dotb"></code></div></div>
+    <div class="txt">
+      <p>Karena strukturnya bersarang, RNA dapat dimodelkan dengan grammar seperti <code>S → aSu | uSa | gSc | cSg | gSu | uSg | xS | Sx | SS | ε</code>, dengan <code>x</code> sebagai basa apa pun yang tidak berpasangan. Setiap aturan diberi peluang. Pendekatan <strong>stochastic CFG</strong> ini menjadi dasar <em>covariance model</em> (Eddy dan Durbin, 1994), yang dipakai perangkat Infernal untuk mencari keluarga RNA di basis data Rfam. Algoritma Nussinov (1978) untuk memaksimalkan jumlah pasangan basa juga bekerja dengan pemrograman dinamis O(n³), mirip algoritma CYK.</p>
+      <p class="aside">Sebagian RNA membentuk <em>pseudoknot</em>, yaitu pasangan basa yang saling bersilangan. Struktur ini berada di luar jangkauan CFG biasa, dan memprediksi pseudoknot secara umum tergolong NP-hard (Lyngsø dan Pedersen, 2000). Tekan tombol “Tambahkan pseudoknot” pada diagram di atas untuk melihat bentuknya.</p>
+    </div>
+</section>
+
+<!-- 06 KEAMANAN -->
+<section class="sec" id="keamanan" data-k="06" data-n="Keamanan">
+    <p class="kick"><span>§06</span>Keamanan</p>
+    <h2>Keamanan dan verifikasi program</h2>
+    <p class="stand">Banyak celah keamanan berawal dari satu kesalahan yang sama: input diproses sebelum strukturnya benar-benar dikenali.</p>
+    <div class="txt">
+      <h3>Injeksi SQL: ketika input mengubah struktur</h3>
+      <p>Bayangkan sebuah aplikasi yang membentuk query dengan menyambung teks dari pengguna ke dalam template. Selama inputnya biasa, input itu tetap berada di dalam satu literal string. Namun bila input memuat tanda kutip, ia bisa keluar dari literal dan menjadi bagian dari kode SQL. Struktur query, yaitu parse tree-nya, ikut berubah.</p>
+      <p>Isi kolom nama di bawah dan perhatikan token yang dihasilkan lexer SQL.</p>
+    </div>
+    <div class="box" aria-live="polite">
+      <div class="hd"><b>Injeksi SQL</b><span>template + input → token</span></div>
+      <div class="body">
+        <div class="inrow">
+          <label for="qIn">Nama</label><input id="qIn" class="wideinput" value="Ani" maxlength="48" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="pre" id="qPre"></div>
+        <div class="sqlq" id="qSql"></div>
+        <div class="toks" id="qTok"></div>
+        <p class="msg" id="qMsg"></p>
+      </div>
+    </div>
+    <div class="txt">
+      <p>Perbaikannya bukan menyaring karakter tertentu, melainkan memisahkan struktur dari data. Pada <strong>prepared statement</strong>, query <code>SELECT * FROM pengguna WHERE nama = ?</code> diurai lebih dulu dan strukturnya dikunci. Input pengguna dikirim terpisah sebagai nilai, sehingga apa pun isinya, ia tidak akan pernah diurai sebagai kode.</p>
+
+      <h3>LangSec: kenali dulu, proses kemudian</h3>
+      <p>Pendekatan <em>language-theoretic security</em> (LangSec) merumuskan pelajaran ini secara umum. Setiap input yang diterima program adalah sebuah bahasa, sehingga input itu harus diperiksa oleh pengenal yang sesuai dengan grammar-nya sebelum diproses. Program yang memeriksa input sedikit demi sedikit di tengah logika pemrosesan, yang disebut <em>shotgun parsing</em>, cenderung meninggalkan celah. LangSec juga menyarankan agar format input dirancang sesederhana mungkin: makin tinggi kelas bahasanya, makin sulit memastikan validatornya benar, dan pada Tipe 0 hal itu mustahil.</p>
+
+      <h3>Verifikasi model</h3>
+      <p><em>Model checking</em> memeriksa apakah seluruh kemungkinan perilaku sebuah sistem memenuhi spesifikasinya. Sistem dimodelkan sebagai automaton, spesifikasinya ditulis dalam logika temporal, lalu keduanya diperiksa bersama secara otomatis. Untuk perilaku yang berjalan tanpa akhir, seperti server atau protokol, dipakai automata Büchi yang bekerja pada untai tak hingga. Clarke, Emerson, dan Sifakis menerima Turing Award 2007 atas pengembangan teknik ini.</p>
+      <p>Untuk program yang memiliki fungsi rekursif, finite automaton tidak cukup karena call stack bisa tumbuh tanpa batas. Di sinilah pushdown system dipakai: call stack program dimodelkan langsung sebagai stack PDA. Proyek SLAM dari Microsoft memanfaatkan pendekatan ini untuk memeriksa driver Windows secara otomatis.</p>
+    </div>
+</section>
+
+<!-- 07 BATAS -->
+<section class="sec" id="batas" data-k="07" data-n="Batas">
+    <p class="kick"><span>§07</span>Batas</p>
+    <h2>Hal-hal yang mustahil dikerjakan algoritma</h2>
+    <p class="stand">Teori ini juga memberi tahu apa yang mustahil, sehingga perancang tidak membuang waktu mengejarnya.</p>
+    <div class="txt">
+      <p>Begitu sebuah persoalan dirumuskan sebagai pertanyaan tentang bahasa, kita bisa bertanya apakah ada algoritma yang selalu menjawabnya dengan benar dan selalu berhenti. Untuk bahasa reguler, hampir semua pertanyaan penting bisa dijawab. Untuk bahasa context free, sebagian besar mulai tidak bisa.</p>
+    </div>
+    <div class="ctab scroll gap"><table class="stack">
+      <thead><tr><th>Pertanyaan</th><th>Bahasa reguler</th><th class="hl">Context free</th></tr></thead>
+      <tbody>
+        <tr><th>Apakah w ∈ L?</th><td>Bisa, waktu linear</td><td class="hl">Bisa, O(n³)</td></tr>
+        <tr><th>Apakah L kosong?</th><td>Bisa</td><td class="hl">Bisa</td></tr>
+        <tr><th>Apakah L berhingga?</th><td>Bisa</td><td class="hl">Bisa</td></tr>
+        <tr><th>Apakah L₁ = L₂?</th><td>Bisa</td><td class="hl no">Tidak dapat diputuskan</td></tr>
+        <tr><th>Apakah L = Σ*?</th><td>Bisa</td><td class="hl no">Tidak dapat diputuskan</td></tr>
+        <tr><th>Apakah L₁ ∩ L₂ kosong?</th><td>Bisa</td><td class="hl no">Tidak dapat diputuskan</td></tr>
+        <tr><th>Apakah grammar-nya ambigu?</th><td>Bisa</td><td class="hl no">Tidak dapat diputuskan</td></tr>
+      </tbody>
+    </table></div>
+    <div class="txt">
+      <h3>Apa artinya bagi programmer</h3>
+    </div>
+    <div class="why">
+      <div><span class="n">01</span><div><h4>Tidak ada alat yang bisa membuktikan dua grammar setara</h4><p>Saat grammar sebuah bahasa pemrograman ditulis ulang, misalnya untuk mempercepat parser, tidak ada algoritma umum yang bisa memastikan grammar baru menerima string yang persis sama. Pengembang mengandalkan kumpulan uji yang besar, bukan bukti otomatis.</p></div></div>
+      <div><span class="n">02</span><div><h4>Generator parser memeriksa syarat yang lebih kuat</h4><p>Karena ambiguitas tidak dapat diputuskan, Yacc dan Bison memeriksa hal lain: apakah grammar bebas konflik LR(1). Grammar yang lolos dijamin tidak ambigu. Grammar yang gagal belum tentu ambigu, tetapi perancang harus mengubahnya atau memberi aturan prioritas secara eksplisit.</p></div></div>
+      <div><span class="n">03</span><div><h4>Analisis program selalu berupa pendekatan</h4><p>Teorema Rice menyatakan bahwa setiap sifat perilaku program yang tidak trivial tidak dapat diputuskan, dan halting problem adalah contoh paling terkenal. Karena itu linter, pemeriksa tipe, dan alat analisis keamanan selalu bekerja dengan pendekatan: ada peringatan palsu, atau ada masalah yang lolos.</p></div></div>
+      <div><span class="n">04</span><div><h4>Rancang format input serendah mungkin dalam hierarki</h4><p>Jika format konfigurasi atau protokol cukup ditulis sebagai bahasa reguler atau context free, validatornya bisa dibuat lengkap dan benar. Format yang tanpa sengaja menjadi Turing-complete, misalnya karena mendukung makro atau skrip, tidak akan pernah bisa divalidasi sepenuhnya.</p></div></div>
+    </div>
+</section>
+
+<!-- LATIHAN -->
+<section class="sec" id="latihan" data-k="08" data-n="Latihan">
+    <p class="kick"><span>§08</span>Latihan</p>
+    <h2>Latihan singkat</h2>
+    <p class="stand">Enam soal untuk memeriksa apakah gambaran penerapannya sudah melekat.</p>
+    <p class="score" id="qScore"></p>
+    <div class="quiz" id="quiz"></div>
+</section>
+
+</main>
+</div>
+
+<footer class="foot" id="ringkasan"><div class="fw">
+  <p class="kick"><span>§09</span>Ringkasan</p>
+  <h2>Seluruh penerapan, diturunkan menjadi tujuh baris.</h2>
+  <p class="lede">Setiap baris di bawah adalah hasil akhir dari satu nonterminal pada peta materi.</p>
+  <div class="sum">
+    <div><span class="sym">Prinsip</span><span class="ar">⇒*</span><p>Kenali struktur masukan, pilih kelas bahasa terendah yang cukup, lalu pakai mesin yang sesuai.</p></div>
+    <div><span class="sym">Compiler</span><span class="ar">⇒*</span><p>Lexer memakai ekspresi reguler dan DFA (Tipe 3). Parser memakai CFG dan stack (Tipe 2). Aturan seperti deklarasi sebelum pakai ditangani analisis semantik.</p></div>
+    <div><span class="sym">Teks</span><span class="ar">⇒*</span><p>Setiap ekspresi reguler adalah finite automaton. Backreference keluar dari kelas reguler dan membuka celah ReDoS.</p></div>
+    <div><span class="sym">Data</span><span class="ar">⇒*</span><p>JSON, XML, dan SQL punya grammar resmi yang dipakai untuk validasi. Protokol seperti TCP ditulis sebagai state machine.</p></div>
+    <div><span class="sym">Alami</span><span class="ar">⇒*</span><p>Kalimat dan struktur RNA sama-sama bersarang, sehingga keduanya dimodelkan dengan CFG dan versi probabilistiknya.</p></div>
+    <div><span class="sym">Keamanan</span><span class="ar">⇒*</span><p>Injeksi muncul ketika input mengubah struktur. Prepared statement, LangSec, dan model checking menjawabnya dengan teori bahasa.</p></div>
+    <div><span class="sym">Batas</span><span class="ar">⇒*</span><p>Kesetaraan dan ambiguitas CFG tidak dapat diputuskan, sehingga alat praktis memakai syarat yang lebih kuat atau pendekatan.</p></div>
+  </div>
+  <div class="refs"><b>Bacaan lanjutan</b>
+    <ul>
+      <li>Aho, Lam, Sethi, dan Ullman. <em>Compilers: Principles, Techniques, and Tools</em>.</li>
+      <li>Hopcroft, Motwani, dan Ullman. <em>Introduction to Automata Theory, Languages, and Computation</em>.</li>
+      <li>Cox, R. (2007). Regular Expression Matching Can Be Simple And Fast.</li>
+      <li>Eddy, W. (Ed.) (2022). RFC 9293: Transmission Control Protocol (TCP). IETF.</li>
+      <li>Shieber, S. M. (1985). Evidence against the context-freeness of natural language. <em>Linguistics and Philosophy</em>, 8, 333–343.</li>
+      <li>Durbin, Eddy, Krogh, dan Mitchison (1998). <em>Biological Sequence Analysis</em>. Cambridge University Press.</li>
+      <li>Sassaman, Patterson, Bratus, Locasto, dan Shubina (2013). Security Applications of Formal Language Theory. <em>IEEE Systems Journal</em>, 7(3).</li>
+    </ul>
+  </div>
+  <a class="next" href="https://refan-whale.github.io/Context-Free-Language/"><span class="kick"><span>Website 1</span>dasar teori</span><b>Context Free Language dan Pushdown Automata</b><span class="go">← Definisi, hierarki Chomsky, penurunan, parse tree, PDA, dan contoh</span></a>
+  <div class="end"><span>stack kosong · input selesai dibaca · diterima</span><a href="#peta">Kembali ke peta materi ↑</a></div>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ROOT='Pemanfaatan';
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+function treeSVG(root,hl){
+  let leaf=0,maxD=0,maxL=1;
+  (function lay(n,d){n.d=d;maxD=Math.max(maxD,d);maxL=Math.max(maxL,[...n.s].length);
+    if(n.k&&n.k.length){n.k.forEach(c=>lay(c,d+1));n.x=(n.k[0].x+n.k[n.k.length-1].x)/2}else n.x=leaf++})(root,0);
+  const DX=Math.max(40,maxL*11+18),DY=58,P=Math.max(28,maxL*5+12);
+  const W=Math.max(1,leaf-1)*DX+P*2,H=maxD*DY+P*2;
+  let L='',N='';
+  (function draw(n){
+    const x=P+n.x*DX,y=P+n.d*DY;
+    if(n.k)n.k.forEach(c=>{L+=`<path class="ln" d="M${x} ${y+12}L${P+c.x*DX} ${P+c.d*DY-13}"/>`;draw(c)});
+    const lab=esc(n.s);
+    if(n.nt&&!n.k){const w=Math.max(28,[...n.s].length*11+14);N+=`<g class="${n===hl?'cur':'pend'}"><rect x="${x-w/2}" y="${y-13}" width="${w}" height="26" rx="2"/><text x="${x}" y="${y}" class="ntx">${lab}</text></g>`}
+    else N+=`<text x="${x}" y="${y}" class="${n.eps?'ex':n.nt?'ntx':'tx'}">${lab}</text>`;
+  })(root);
+  return `<svg class="tree" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Parse tree">${L}${N}</svg>`;
+}
+
+/* diagram busur RNA pada hero */
+const arcs=$('arcs'),cap=$('arcCap');
+let pk=false,aBase=[],aStr=[],aPairs=[],aKnots=[],lastW=0;
+const COMP={A:'U',U:'A',G:'C',C:'G'};
+const CAPN='Untai RNA melipat dan membentuk pasangan basa G–C, A–U, atau G–U. Pasangan-pasangan ini <b>bersarang seperti kurung</b>, sehingga strukturnya dapat dimodelkan dengan context free grammar. Arahkan kursor ke salah satu basa.';
+const CAPK='Dengan <b>pseudoknot</b>, sebagian pasangan basa saling bersilangan (busur merah). Struktur ini sudah di luar jangkauan CFG biasa, dan memprediksinya secara umum tergolong NP-hard.';
+function rgen(n,d){const out=[];while(n>0){if(n>=9&&d<3&&Math.random()<.5){const stem=Math.min(3+Math.floor(Math.random()*3),Math.floor((n-3)/2));const room=n-2*stem;const inner=3+Math.floor(Math.random()*(room-2));out.push(...'('.repeat(stem),...rgen(inner,d+1),...')'.repeat(stem));n-=2*stem+inner}else{out.push('.');n--}}return out}
+function pickPair(){const r=Math.random();return r<.3?['G','C']:r<.6?['C','G']:r<.75?['A','U']:r<.9?['U','A']:r<.95?['G','U']:['U','G']}
+function genRNA(W){
+  const n=Math.max(24,Math.min(64,Math.floor((W-40)/17)));
+  for(let tries=0;tries<40;tries++){
+    aStr=rgen(n,0);aPairs=[];const st=[];
+    aStr.forEach((c,i)=>{if(c==='(')st.push(i);else if(c===')')aPairs.push([st.pop(),i,st.length])});
+    if(aPairs.length<4)continue;
+    aBase=aStr.map(()=>'AUGC'[Math.floor(Math.random()*4)]);
+    for(const [i,j] of aPairs){const p=pickPair();aBase[i]=p[0];aBase[j]=p[1]}
+    // pseudoknot: pasangkan basa bebas di dalam satu busur luar dengan basa bebas di luarnya
+    aKnots=[];const used=new Set();
+    for(const [a,b,d] of aPairs.filter(p=>p[2]===0)){
+      const ins=[];for(let i=a+1;i<b;i++)if(aStr[i]==='.')ins.push(i);
+      const outs=[];for(let j=b+1;j<n;j++)if(aStr[j]==='.')outs.push(j);for(let j=0;j<a;j++)if(aStr[j]==='.')outs.push(j);
+      for(const i of ins){if(aKnots.length>=3)break;const j=outs.find(x=>!used.has(x)&&Math.abs(x-i)>3);if(j===undefined||used.has(i))continue;used.add(i);used.add(j);aKnots.push(i<j?[i,j,0]:[j,i,0]);aBase[j]=COMP[aBase[i]]}
+      if(aKnots.length>=2)break;
+    }
+    if(aKnots.length)return;
+  }
+}
+function drawArcs(regen){
+  const W=arcs.clientWidth,H=arcs.clientHeight;if(!W)return;
+  if(regen||!aBase.length)genRNA(W);
+  const L=aBase.length,pad=16,step=(W-2*pad)/(L-1),base=H-32,X=i=>pad+i*step;
+  arcs.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const all=pk?aPairs.concat(aKnots.map(p=>[...p,'k'])):aPairs;
+  const maxSpan=Math.max(...all.map(p=>p[1]-p[0]));
+  let g=`<line class="base" x1="${pad-8}" x2="${W-pad+8}" y1="${base+6}" y2="${base+6}"/>`;
+  all.forEach((p,j)=>{
+    const x1=X(p[0]),x2=X(p[1]),rx=(x2-x1)/2,ry=Math.max(8,(p[1]-p[0])/maxSpan*(base-14));
+    const k=p[3]==='k',col=k?'var(--no)':p[2]===0?'var(--acc)':p[2]===1?'#E4743F':p[2]===2?'#EB9A70':'#F0BB9C';
+    g+=`<path class="arc${k?' knot':''}" data-j="${j}" pathLength="1" style="stroke:${col};animation-delay:${RM?0:j*35}ms" d="M${x1} ${base}A${rx} ${ry} 0 0 1 ${x2} ${base}"/>`;
+  });
+  const paired=new Set(all.flatMap(p=>[p[0],p[1]]));
+  aBase.forEach((c,i)=>{g+=`<text class="sym rb${paired.has(i)?'':' u'}" data-i="${i}" x="${X(i)}" y="${H-8}">${c}</text>`});
+  aBase.forEach((c,i)=>{g+=`<rect class="hit" data-i="${i}" x="${X(i)-step/2}" y="0" width="${step}" height="${H}"/>`});
+  arcs.innerHTML=g;arcs.classList.remove('draw');arcs.getBoundingClientRect();if(!RM)requestAnimationFrame(()=>arcs.classList.add('draw'));
+  cap.innerHTML=pk?CAPK:CAPN;lastW=W;
+  // notasi dot-bracket di bagian bioinformatika
+  const db=aStr.slice();if(pk)for(const [i,j] of aKnots){db[i]='[';db[j]=']'}
+  if($('seqb')){$('seqb').textContent=aBase.join('');$('dotb').textContent=db.join('')}
+}
+function focusSym(i){
+  const all=pk?aPairs.concat(aKnots.map(p=>[...p,'k'])):aPairs;
+  const j=all.findIndex(p=>p[0]===i||p[1]===i);
+  arcs.classList.add('focus');
+  arcs.querySelectorAll('.arc').forEach(a=>a.classList.toggle('on',+a.dataset.j===j));
+  if(j<0){arcs.querySelectorAll('.sym').forEach(t=>t.classList.toggle('on',+t.dataset.i===i));cap.innerHTML=`Basa ke-<b>${i+1}</b> (${aBase[i]}) tidak berpasangan. Basa seperti ini membentuk loop, dan pada grammar ia dihasilkan oleh aturan untuk basa bebas.`;return}
+  const p=all[j];
+  arcs.querySelectorAll('.sym').forEach(t=>t.classList.toggle('on',+t.dataset.i===p[0]||+t.dataset.i===p[1]));
+  cap.innerHTML=p[3]==='k'?`Basa ke-<b>${p[0]+1}</b> (${aBase[p[0]]}) berpasangan dengan basa ke-<b>${p[1]+1}</b> (${aBase[p[1]]}), dan busurnya <b>memotong</b> pasangan lain. Inilah pseudoknot.`:`Basa ke-<b>${p[0]+1}</b> (${aBase[p[0]]}) berpasangan dengan basa ke-<b>${p[1]+1}</b> (${aBase[p[1]]}) pada kedalaman <b>${p[2]+1}</b>. Pada grammar, pasangan ini dihasilkan oleh satu aturan seperti S → ${aBase[p[0]].toLowerCase()}S${aBase[p[1]].toLowerCase()}.`;
+}
+function blur(){arcs.classList.remove('focus');arcs.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));cap.innerHTML=pk?CAPK:CAPN}
+arcs.addEventListener('pointerover',e=>{const i=e.target.dataset.i;if(i!==undefined)focusSym(+i)});
+arcs.addEventListener('pointerleave',blur);
+arcs.addEventListener('click',e=>{const i=e.target.dataset.i;if(i!==undefined)focusSym(+i)});
+$('arcNew').onclick=()=>drawArcs(true);
+$('arcMode').onclick=()=>{pk=!pk;$('arcMode').textContent=pk?'Hapus pseudoknot':'Tambahkan pseudoknot';drawArcs(false)};
+new ResizeObserver(()=>{const W=arcs.clientWidth;if(Math.abs(W-lastW)>80)drawArcs(true);else if(W!==lastW)drawArcs(false)}).observe(arcs);
+
+/* pemilih kelas bahasa */
+const PK=[
+  ['Memvalidasi kode pos lima digit','Tipe 3','Reguler','Finite automaton (DFA)','Panjang dan bentuknya tetap. DFA dengan enam state sudah cukup, satu untuk setiap digit yang telah dibaca.','Pola [0-9]{5} pada validasi formulir.'],
+  ['Memeriksa pasangan kurung pada rumus','Tipe 2','Context free','Pushdown automaton','Kedalaman kurung tidak dibatasi, sehingga mesin harus mengingat berapa kurung yang masih terbuka. Itu membutuhkan stack.','Penyorot kurung di editor kode dan kalkulator ilmiah.'],
+  ['Mencari kata “error” di ribuan baris log','Tipe 3','Reguler','Finite automaton','Mencocokkan pola tetap tidak membutuhkan ingatan apa pun selain posisi pada pola. Untuk banyak kata sekaligus, automaton Aho–Corasick membaca teks satu kali saja.','grep, fitur pencarian di editor, filter log.'],
+  ['Membaca file JSON','Tipe 2','Context free','Pushdown automaton (parser)','Objek dan array dapat bersarang tanpa batas. Grammar resminya ada di RFC 8259.','Parser JSON di setiap bahasa pemrograman dan peramban.'],
+  ['Memastikan variabel dideklarasikan sebelum dipakai','Di atas Tipe 2','Bukan context free','Tabel simbol pada analisis semantik','Polanya menyerupai bahasa { wcw }: nama yang dideklarasikan harus muncul lagi persis sama di tempat lain. Satu stack tidak bisa mencocokkannya.','Pesan “undeclared identifier” dari compiler.'],
+  ['Memodelkan alur login aplikasi','Tipe 3','Reguler','Finite state machine','Jumlah keadaannya berhingga: kosong, mengirim, gagal, terkunci, berhasil. Yang penting hanyalah keadaan saat ini dan peristiwa berikutnya.','Statecharts dan pustaka seperti XState.'],
+  ['Memprediksi pasangan basa RNA tanpa pseudoknot','Tipe 2','Context free','Stochastic CFG','Pasangan basa bersarang seperti kurung. Setiap aturan grammar diberi peluang, lalu struktur paling mungkin dicari dengan pemrograman dinamis.','Infernal dan basis data Rfam.'],
+  ['Menentukan apakah sembarang program akan berhenti','Tipe 0','Tidak dapat diputuskan','Tidak ada mesin yang selalu berhasil','Ini adalah halting problem. Turing membuktikan pada 1936 bahwa tidak ada algoritma yang selalu menjawabnya dengan benar.','Alasan alat analisis program hanya bisa memberi perkiraan.']
+];
+$('pkList').innerHTML=PK.map((p,i)=>`<li><button data-i="${i}" aria-pressed="false"><span class="n">${String(i+1).padStart(2,'0')}</span><span>${esc(p[0])}</span></button></li>`).join('');
+function setPk(i){const p=PK[i];$('pkList').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));$('pkTy').textContent=p[1];$('pkNm').textContent=p[2];$('pkMa').textContent=p[3];$('pkWhy').textContent=p[4];$('pkReal').textContent=p[5]}
+$('pkList').querySelectorAll('button').forEach(b=>b.onclick=()=>setPk(+b.dataset.i));
+setPk(0);
+
+/* simulasi DFA */
+const DF={q0:{'-':'q1',D:'q2'},q1:{D:'q2'},q2:{D:'q2','.':'q3'},q3:{D:'q4'},q4:{D:'q4'}},DACC=['q2','q4'];
+const DPOS={q0:[90,130],q1:[230,52],q2:[350,130],q3:[490,130],q4:[630,130]};
+(function(){
+  let g=`<defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9" fill="none" stroke="var(--ink)" stroke-width="1.4"/></marker></defs><g fill="none" stroke="var(--ink)" stroke-width="1.2">`;
+  g+=`<path d="M22 130H60" marker-end="url(#ar4)"/><path d="M116 130H320" marker-end="url(#ar4)"/><path d="M110 112L206 64" marker-end="url(#ar4)"/><path d="M254 64L328 112" marker-end="url(#ar4)"/>`;
+  g+=`<path d="M338 106C318 52 382 52 362 106" marker-end="url(#ar4)"/><path d="M376 130H460" marker-end="url(#ar4)"/><path d="M516 130H600" marker-end="url(#ar4)"/><path d="M618 106C598 52 662 52 642 106" marker-end="url(#ar4)"/></g>`;
+  g+=`<g font-family="JetBrains Mono,monospace" font-size="13" fill="var(--acc-t)" text-anchor="middle"><text x="218" y="122">0–9</text><text x="148" y="76">−</text><text x="306" y="76">0–9</text><text x="350" y="48">0–9</text><text x="418" y="122">.</text><text x="558" y="122">0–9</text><text x="630" y="48">0–9</text></g>`;
+  for(const [q,[x,y]] of Object.entries(DPOS)){g+=`<g class="st" id="d-${q}"><circle cx="${x}" cy="${y}" r="26"/>${DACC.includes(q)?`<circle cx="${x}" cy="${y}" r="21" class="in2"/>`:''}<text x="${x}" y="${y}">q${'₀₁₂₃₄'[+q[1]]}</text></g>`}
+  g+=`<g font-family="IBM Plex Sans,sans-serif" font-size="12" fill="var(--mute)" text-anchor="middle"><text x="90" y="178">awal</text><text x="350" y="178">bilangan bulat</text><text x="490" y="178">butuh angka</text><text x="630" y="178">bilangan desimal</text></g>`;
+  $('dSvg').innerHTML=g;
+})();
+const qn=q=>'q'+'₀₁₂₃₄'[+q[1]];
+function dfa(){
+  const w=$('dIn').value;let q='q0',tr=[['q0',null]],dead=-1;
+  for(let i=0;i<w.length;i++){const c=w[i],k=/[0-9]/.test(c)?'D':c,nq=DF[q][k];if(!nq){dead=i;break}q=nq;tr.push([q,c])}
+  document.querySelectorAll('#dSvg .st').forEach(s=>{s.classList.remove('on','vis')});
+  tr.forEach(([s])=>$('d-'+s).classList.add('vis'));
+  if(dead<0)$('d-'+q).classList.add('on');
+  $('dTr').innerHTML=tr.map(([s,c],i)=>(i?`<span class="ed">${esc(c)}</span>`:'')+`<span class="qs${i===tr.length-1&&dead<0?' cur':''}">${qn(s)}</span>`).join('')+(dead>=0?`<span class="ed">${esc(w[dead])}</span><span class="qs dead">mati</span>`:'');
+  const m=$('dMsg');
+  if(dead>=0){m.className='msg no';m.textContent=`Ditolak. Dari ${qn(q)} tidak ada transisi untuk karakter “${w[dead]}” pada posisi ${dead+1}, sehingga mesin masuk ke state mati.`}
+  else if(DACC.includes(q)){m.className='msg ok';m.textContent=`Diterima. Mesin berhenti di ${qn(q)}, yang merupakan state penerima (${q==='q2'?'bilangan bulat':'bilangan desimal'}).`}
+  else{m.className='msg no';m.textContent=`Ditolak. Input habis di ${qn(q)}, bukan state penerima. `+(q==='q0'?'Input masih kosong.':q==='q1'?'Setelah tanda minus harus ada angka.':'Setelah titik harus ada minimal satu angka.')}
+}
+$('dIn').addEventListener('input',dfa);
+$('dPre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('dIn').value=b.textContent;dfa()});
+dfa();
+
+/* pemeriksa kurung JSON */
+const JP=['{"nama":"Ani","nilai":[90,85,{"uts":88}]}','{"a":[1,2}','{"teks":"tutup ] di dalam string"}','[1,2]]','{"x":{"y":{"z":[[]]}}'];
+$('jPre').innerHTML=JP.map(p=>`<button>${esc(p)}</button>`).join('');
+$('jPre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('jIn').value=b.textContent;json()});
+function scan(t){
+  const st=[],pairs=[],inS=[];let s=false,e=false,maxD=0,err=null;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(s){inS[i]=true;if(e)e=false;else if(c==='\\')e=true;else if(c==='"')s=false;continue}
+    if(c==='"'){s=true;inS[i]=true;continue}
+    if(c==='{'||c==='['){st.push(i);maxD=Math.max(maxD,st.length);continue}
+    if(c==='}'||c===']'){
+      if(!st.length){err={i,msg:`Kurung tutup ${c} pada posisi ${i+1} tidak punya pasangan, karena stack sudah kosong.`};break}
+      const o=st.pop(),want=t[o]==='{'?'}':']';
+      if(c!==want){err={i,o,msg:`Kurung tutup ${c} pada posisi ${i+1} tidak cocok dengan ${t[o]} pada posisi ${o+1}. Puncak stack meminta ${want}.`};break}
+      pairs.push([o,i,st.length]);
+    }
+  }
+  if(!err&&s)err={i:t.length-1,msg:'Ada string yang belum ditutup dengan tanda kutip.'};
+  if(!err&&st.length){const o=st[st.length-1];err={i:o,msg:`Input habis, tetapi stack masih berisi ${st.length} kurung buka. Yang paling atas adalah ${t[o]} pada posisi ${o+1}.`}}
+  return {pairs,err,st,maxD,inS};
+}
+function json(){
+  const t=$('jIn').value,r=scan(t),cw=12.4,pad=16,W=Math.max(320,t.length*cw+pad*2),H=150,base=H-34,X=i=>pad+cw/2+i*cw;
+  const svg=$('jSvg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+  const maxSpan=Math.max(1,...r.pairs.map(p=>p[1]-p[0]));
+  let g='';
+  if(r.err)g+=`<rect class="eb" x="${X(r.err.i)-cw/2}" y="${H-26}" width="${cw}" height="24"/>`+(r.err.o!==undefined?`<rect class="eb" x="${X(r.err.o)-cw/2}" y="${H-26}" width="${cw}" height="24"/>`:'');
+  r.pairs.forEach(p=>{const x1=X(p[0]),x2=X(p[1]),rx=(x2-x1)/2,ry=Math.max(10,(p[1]-p[0])/maxSpan*(base-12));const col=p[2]===0?'var(--acc)':p[2]===1?'#E4743F':p[2]===2?'#EB9A70':'#F0BB9C';g+=`<path d="M${x1} ${base}A${rx} ${ry} 0 0 1 ${x2} ${base}" fill="none" stroke="${col}" stroke-width="1.6"/>`});
+  [...t].forEach((c,i)=>{const br='{}[]'.includes(c)&&!r.inS[i];g+=`<text x="${X(i)}" y="${H-9}" class="${br?'b':r.inS[i]?'s':''}">${esc(c===' '?'·':c)}</text>`});
+  svg.innerHTML=g;
+  $('jStat').innerHTML=`<span>pasangan <b>${r.pairs.length}</b></span><span>kedalaman maksimum <b>${r.maxD}</b></span><span>isi stack di akhir <b>${r.st.length?r.st.map(i=>t[i]).join(' '):'kosong'}</b></span>`;
+  const m=$('jMsg');
+  if(!t.trim()){m.className='msg';m.textContent='Ketik atau pilih contoh JSON di atas.'}
+  else if(r.err){m.className='msg no';m.textContent='Struktur tidak valid. '+r.err.msg}
+  else{m.className='msg ok';m.textContent=`Struktur kurung valid: ${r.pairs.length} pasangan, kedalaman maksimum ${r.maxD}, dan stack kosong di akhir.`}
+}
+$('jIn').value=JP[0];$('jIn').addEventListener('input',json);json();
+
+/* injeksi SQL */
+const QP=['Ani',"O'Brien","' OR '1'='1","'; DROP TABLE pengguna; --"];
+$('qPre').innerHTML=QP.map(p=>`<button>${esc(p)}</button>`).join('');
+$('qPre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('qIn').value=b.textContent;sql()});
+const KW=new Set(['SELECT','FROM','WHERE','OR','AND','DROP','TABLE','INSERT','DELETE','UNION','UPDATE','SET','INTO','VALUES']);
+function sqlLex(q){
+  const out=[];let i=0;
+  while(i<q.length){const c=q[i];
+    if(/\s/.test(c)){i++;continue}
+    if(c==='-'&&q[i+1]==='-'){out.push({k:'KOMENTAR',v:q.slice(i),p:i});break}
+    if(c==="'"){let j=i+1,ok=false;while(j<q.length){if(q[j]==="'"){if(q[j+1]==="'"){j+=2;continue}ok=true;break}j++}
+      if(!ok){out.push({k:'GALAT',v:q.slice(i),p:i,err:true});break}
+      out.push({k:'STRING',v:q.slice(i,j+1),p:i});i=j+1;continue}
+    if(/[A-Za-z_]/.test(c)){let j=i;while(j<q.length&&/[A-Za-z0-9_]/.test(q[j]))j++;const w=q.slice(i,j);out.push({k:KW.has(w.toUpperCase())?'KATA KUNCI':'NAMA',v:w,p:i});i=j;continue}
+    if(/[0-9]/.test(c)){let j=i;while(j<q.length&&/[0-9]/.test(q[j]))j++;out.push({k:'ANGKA',v:q.slice(i,j),p:i});i=j;continue}
+    out.push({k:'SIMBOL',v:c,p:i});i++;
+  }
+  return out;
+}
+function sql(){
+  const v=$('qIn').value,pre="SELECT * FROM pengguna WHERE nama = '",q=pre+v+"';",s0=pre.length,s1=s0+v.length;
+  $('qSql').innerHTML=esc(pre)+`<mark>${esc(v)}</mark>`+esc("';");
+  const tk=sqlLex(q);
+  const lit=tk.find(t=>t.k==='STRING'&&t.p===s0-1);
+  const fromInput=t=>t.p>=s0&&t.p<s1;
+  $('qTok').innerHTML=tk.map(t=>{const cls=t.err?'bad':fromInput(t)?'bad':t===lit?'lit':'';return `<span class="tok ${cls}">${esc(t.v)}<small>${t.k}</small></span>`}).join('');
+  const extra=tk.filter(fromInput).length,m=$('qMsg');
+  if(tk.some(t=>t.err)){m.className='msg no';m.textContent='Query rusak. Tanda kutip pada input menutup literal string lebih awal, sehingga sisa query tidak bisa diurai. Inilah gejala pertama celah injeksi.'}
+  else if(lit&&lit.p+lit.v.length===s1+1&&tk.length===9){m.className='msg ok';m.textContent='Aman: seluruh input tetap berada di dalam satu literal string, dan struktur query sama dengan template (9 token).'}
+  else{m.className='msg no';m.textContent=`Struktur query berubah. Input keluar dari literal string dan menghasilkan ${extra} token baru yang akan dijalankan sebagai kode SQL (ditandai merah).`}
+}
+$('qIn').addEventListener('input',sql);sql();
+
+/* parse tree kalimat */
+const NT=(s,...k)=>({s,nt:true,k}),Wd=s=>({s,nt:false,k:null});
+const FN=w=>NT('FN',NT('N',Wd(w)));
+$('tK').innerHTML=treeSVG(NT('K',NT('S',FN('mahasiswa')),NT('P',NT('V',Wd('membaca'))),NT('O',FN('buku')),NT('Ket',NT('Prep',Wd('di')),FN('perpustakaan'))),null);
+$('tA1').innerHTML=treeSVG(NT('K',NT('S',FN('saya')),NT('P',NT('V',Wd('melihat'))),NT('O',FN('orang')),NT('Ket',NT('Prep',Wd('dengan')),FN('teropong'))),null);
+$('tA2').innerHTML=treeSVG(NT('K',NT('S',FN('saya')),NT('P',NT('V',Wd('melihat'))),NT('O',NT('FN',FN('orang'),NT('Ket',NT('Prep',Wd('dengan')),FN('teropong'))))),null);
+
+/* stack konteks: push saat masuk bagian, pop saat keluar */
+const SECS=[...document.querySelectorAll('section.sec')].map(el=>({el,k:el.dataset.k,n:el.dataset.n,subs:[...el.querySelectorAll('h3')]}));
+let prevKey=[];
+function ctx(){
+  const y=innerHeight*.28;let s=null;
+  for(const x of SECS)if(x.el.getBoundingClientRect().top<y)s=x;
+  if(s&&s.el.getBoundingClientRect().bottom<y*.6)s=null;
+  if(!s)return [];
+  const isL=s.el.id==='latihan';
+  const pok=isL?{t:'Latihan',sm:'cabang',el:s.el}:{t:ROOT,sm:'akar',el:$('peta')};
+  const out=[pok];if(!isL)out.push({t:s.n,sm:'§'+s.k,el:s.el});
+  let h=null;for(const h3 of s.subs)if(h3.getBoundingClientRect().top<y)h=h3;
+  if(h)out.push({t:h.textContent,sm:'subbagian',el:h});
+  return out;
+}
+const sheet=$('sheet'),tb=$('topbar');
+function closeSheet(){sheet.classList.remove('open');tb.setAttribute('aria-expanded','false')}
+tb.onclick=e=>{e.stopPropagation();const o=!sheet.classList.contains('open');sheet.classList.toggle('open',o);tb.setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{if(!sheet.contains(e.target))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+let tick=false;
+function upd(){
+  tick=false;const st=ctx(),key=st.map(x=>x.t);
+  const d=document.documentElement,max=d.scrollHeight-innerHeight,pr=max>0?Math.min(1,scrollY/max):0;
+  $('rPg').style.transform=`scaleX(${pr})`;$('tbPg').style.width=(pr*100)+'%';
+  if(key.join('|')!==prevKey.join('|')){
+    const html=st.slice().reverse().map((x,ri)=>{const i=st.length-1-ri;const isNew=prevKey[i]!==x.t;return `<li class="${ri===0?'top':''}${isNew?' push':''}"><button data-i="${i}"><small>${esc(x.sm)}</small>${esc(x.t)}</button></li>`}).join('');
+    for(const ol of [$('rStack'),$('sStack')]){ol.innerHTML=html;ol.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeSheet();st[+b.dataset.i].el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})})}
+    $('tbK').textContent=`stack · ${st.length}`;
+    $('rHint').textContent=st.length?`Kedalaman ${st.length}. Setiap judul yang Anda masuki di-push, dan di-pop saat ditinggalkan.`:'Stack masih kosong. Mulailah membaca, dan setiap bagian yang dimasuki akan di-push ke sini.';
+    $('tbTxt').innerHTML=st.length?st.map((x,i)=>i===st.length-1?`<b>${esc(x.t)}</b>`:esc(x.t)).join(' › '):'';
+    $('topbar').classList.toggle('show',st.length>0);if(!st.length)closeSheet();
+    prevKey=key;
+  }
+}
+addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});addEventListener('resize',upd);upd();
+
+/* petunjuk geser untuk konten yang lebih lebar dari layar */
+const scs=[...document.querySelectorAll('.panel.scroll,.ctab.scroll,.delta .scroll,.treebox,.ctree')];
+scs.forEach(el=>{const h=document.createElement('div');h.className='swipe';h.textContent='geser ke samping untuk melihat seluruhnya →';el.after(h);
+  el.addEventListener('scroll',()=>el.classList.toggle('end',el.scrollLeft+el.clientWidth>=el.scrollWidth-4),{passive:true})});
+function chkOvf(){scs.forEach(el=>{const o=el.scrollWidth>el.clientWidth+4;el.classList.toggle('ovf',o);el.classList.toggle('end',!o||el.scrollLeft+el.clientWidth>=el.scrollWidth-4)})}
+addEventListener('resize',chkOvf);new MutationObserver(chkOvf).observe(document.querySelector('main'),{childList:true,subtree:true});chkOvf();
+
+/* perkiraan waktu baca */
+document.querySelectorAll('.toc a[href^="#"]').forEach(a=>{const sec=document.querySelector(a.getAttribute('href'));if(!sec)return;
+  const w=sec.innerText.trim().split(/\s+/).length;a.querySelector('.tm').textContent=`${Math.max(1,Math.round(w/200))} menit`});
+
+/* elemen muncul halus saat digulir */
+if('IntersectionObserver' in window&&!RM){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.fig,.chom,.why>div,.vs,.card,.apps>div,.qz,.sum>div').forEach(el=>{if(el.getBoundingClientRect().top>innerHeight){el.classList.add('rv');io.observe(el)}});
+}
+
+/* label tabel untuk layar sempit */
+for(const t of document.querySelectorAll('table.stack')){const h=[...t.rows[0].cells].map(c=>c.textContent);for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>{if(c.tagName==='TD')c.dataset.l=h[i]})}
+
+/* compiler mini */
+function lex(s){
+  const out=[];let i=0;
+  const name={'+':'PLUS','-':'MINUS','*':'KALI','/':'BAGI','(':'BUKA',')':'TUTUP'};
+  while(i<s.length){const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    if(/[0-9]/.test(c)){let j=i;while(j<s.length&&/[0-9]/.test(s[j]))j++;out.push({k:'n',v:s.slice(i,j),l:'ANGKA'});i=j;continue}
+    if(name[c]){out.push({k:c,v:c,l:name[c]});i++;continue}
+    throw {stage:0,msg:`Karakter “${c}” pada posisi ${i+1} tidak cocok dengan pola token mana pun.`};
+  }
+  return out;
+}
+function parse(tk){
+  let p=0;const pk=()=>tk[p];
+  const desc=t=>t?`token ${t.v}`:'akhir input';
+  function E(){let n={s:'E',nt:true,k:[T()]};n.val=n.k[0].val;
+    while(pk()&&(pk().k==='+'||pk().k==='-')){const o=tk[p++],r=T();const v=o.k==='+'?n.val+r.val:n.val-r.val;n={s:'E',nt:true,k:[n,{s:o.v},r],val:v}}return n}
+  function T(){let n={s:'T',nt:true,k:[F()]};n.val=n.k[0].val;
+    while(pk()&&(pk().k==='*'||pk().k==='/')){const o=tk[p++],r=F();const v=o.k==='*'?n.val*r.val:(r.val===0?NaN:n.val/r.val);n={s:'T',nt:true,k:[n,{s:o.v},r],val:v}}return n}
+  function F(){const t=pk();
+    if(t&&t.k==='n'){p++;return {s:'F',nt:true,k:[{s:t.v}],val:+t.v}}
+    if(t&&t.k==='('){p++;const e=E();if(!pk()||pk().k!==')')throw {stage:1,msg:`Diharapkan kurung tutup, tetapi yang ditemukan ${desc(pk())}.`};p++;return {s:'F',nt:true,k:[{s:'('},e,{s:')'}],val:e.val}}
+    throw {stage:1,msg:`Diharapkan angka atau kurung buka, tetapi yang ditemukan ${desc(t)}.`};
+  }
+  if(!tk.length)throw {stage:1,msg:'Input kosong. Grammar tidak menghasilkan string kosong.'};
+  const r=E();if(p<tk.length)throw {stage:1,msg:`Ekspresi sudah lengkap, tetapi masih ada ${desc(tk[p])} yang tidak dapat ditempatkan.`};
+  return r;
+}
+function fmt(v){return Number.isInteger(v)?String(v):String(+v.toFixed(6))}
+function compile(){
+  const s=$('cIn').value;let tk=null,tree=null;
+  ['cL','cP','cE'].forEach(id=>$(id).classList.remove('bad'));
+  $('cTok').innerHTML='';$('cMsgP').textContent='';$('cTree').innerHTML='';$('cRes').innerHTML='';$('cTree').style.display='none';
+  try{
+    tk=lex(s);
+    $('cTok').innerHTML=`<div class="toks">${tk.map(t=>`<span class="tok">${esc(t.v)}<small>${t.l}</small></span>`).join('')||'<span class="hint">tidak ada token</span>'}</div>`;
+    tree=parse(tk);
+    $('cMsgP').textContent='Susunan token sesuai grammar. Parse tree:';
+    $('cTree').style.display='';$('cTree').innerHTML=treeSVG(tree,null);
+    if(Number.isNaN(tree.val))throw {stage:2,msg:'Pembagian dengan nol. Susunan ekspresinya sah menurut grammar, tetapi nilainya tidak terdefinisi.'};
+    $('cRes').innerHTML=`<div class="res">${fmt(tree.val)}</div><p class="hint flush">Dihitung dari daun ke akar, mengikuti struktur pohon.</p>`;
+  }catch(e){
+    if(!e||e.stage===undefined)throw e;
+    const box=['cL','cP','cE'][e.stage];$(box).classList.add('bad');
+    const out=`<p class="err flush">${esc(e.msg)}</p>`;
+    if(e.stage===0){$('cTok').innerHTML=out;$('cMsgP').textContent='Tidak dijalankan.';$('cRes').innerHTML='<span class="hint">Tidak dijalankan.</span>'}
+    else if(e.stage===1){$('cMsgP').innerHTML=out;$('cRes').innerHTML='<span class="hint">Tidak dijalankan karena parsing gagal.</span>'}
+    else $('cRes').innerHTML=out;
+  }
+}
+$('cIn').addEventListener('input',compile);
+$('cPre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('cIn').value=b.textContent;compile()});
+compile();
+
+/* latihan */
+const QZ=[
+  {q:'Pada compiler, tahap mana yang dibangun dari ekspresi reguler?',o:['Lexer','Parser','Analisis semantik','Pembentukan kode target'],a:0,e:'Pola token ditulis sebagai ekspresi reguler, lalu diubah menjadi DFA. Parser memakai context free grammar.'},
+  {q:'Mesin paling sederhana yang cukup untuk memeriksa pasangan kurung pada file JSON adalah',o:['Finite automaton','Pushdown automaton','Linear bounded automaton','Mesin Turing'],a:1,e:'Objek dan array dapat bersarang tanpa batas kedalaman, sehingga dibutuhkan stack. Finite automaton hanya bisa menangani kedalaman yang dibatasi.'},
+  {q:'Mengapa pola regex seperti (a+)+b bisa membuat program sangat lambat?',o:['Karena polanya bukan bahasa formal','Karena mesin backtracking mencoba jumlah kemungkinan yang eksponensial','Karena DFA tidak bisa mengenali tanda +','Karena teksnya terlalu panjang untuk disimpan'],a:1,e:'Mesin regex berbasis backtracking mencoba setiap cara membagi deretan a. Mesin berbasis automata seperti RE2 menghindarinya dan menjamin waktu linear.'},
+  {q:'Struktur RNA mana yang tidak dapat dimodelkan dengan CFG biasa?',o:['Hairpin','Stem yang panjang','Pseudoknot','Loop tanpa pasangan'],a:2,e:'Pada pseudoknot, pasangan basa saling bersilangan. CFG hanya dapat menghasilkan pasangan yang bersarang.'},
+  {q:'Cara paling tepat mencegah injeksi SQL adalah',o:['Menghapus semua tanda kutip dari input','Membatasi panjang input','Memakai prepared statement agar input tidak pernah diurai sebagai kode','Menyembunyikan pesan galat database'],a:2,e:'Prepared statement mengunci struktur query sebelum data masuk, sehingga apa pun isi input, parse tree-nya tidak berubah.'},
+  {q:'Untuk context free grammar, pertanyaan mana yang tidak dapat diputuskan oleh algoritma apa pun?',o:['Apakah string w termasuk L?','Apakah L kosong?','Apakah dua CFG menghasilkan bahasa yang sama?','Apakah L berhingga?'],a:2,e:'Keanggotaan, kekosongan, dan keberhinggaan dapat diputuskan. Kesetaraan dua CFG tidak dapat diputuskan.'}
+];
+let qOk=0,qDone=0;
+$('quiz').innerHTML=QZ.map((x,i)=>`<div class="qz" data-i="${i}"><p class="qq"><span>${String(i+1).padStart(2,'0')}</span>${esc(x.q)}</p><div class="op">${x.o.map((o,j)=>`<button data-j="${j}"><span class="lt">${'ABCD'[j]}</span><span>${esc(o)}</span></button>`).join('')}</div><p class="ex">${esc(x.e)}</p></div>`).join('');
+const score=()=>{$('qScore').textContent=qDone?`Skor ${qOk} dari ${qDone} soal yang dijawab · total ${QZ.length} soal`:`${QZ.length} soal pilihan ganda. Pilih satu jawaban untuk melihat pembahasannya.`};
+document.querySelectorAll('.qz').forEach(card=>{const x=QZ[+card.dataset.i];card.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(card.classList.contains('done'))return;card.classList.add('done');qDone++;
+  const j=+b.dataset.j;if(j===x.a)qOk++;else b.classList.add('n');
+  card.querySelectorAll('button')[x.a].classList.add('y');card.querySelectorAll('button').forEach(z=>z.disabled=true);score();
+})});
+score();
+
+}
+</script>
+</body>
+</html>
